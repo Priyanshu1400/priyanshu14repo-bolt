@@ -3377,7 +3377,6 @@ img {
 .figma-chrome .footer {
   background: #e07d26;
   color: #000;
-  border-radius: 80px 80px 0 0;
   padding: 62px 24px 48px;
 }
 .figma-chrome .footer__grid {
@@ -4428,7 +4427,6 @@ img {
   }
 
   .figma-chrome .footer {
-    border-radius: 40px 40px 0 0;
     padding: 40px 20px 32px;
   }
 
