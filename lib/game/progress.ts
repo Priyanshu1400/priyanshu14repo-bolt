@@ -139,7 +139,7 @@ export function streakStatus(progress: StoredProgress, today: string = dayKey())
   };
 }
 
-/** Loss-aversion copy — Amma notices when you skip a day. */
+/** Loss-aversion copy — Ma notices when you skip a day. */
 export function streakNudge(progress: StoredProgress, today: string = dayKey()): string | null {
   const status = streakStatus(progress, today);
 
@@ -162,8 +162,8 @@ export function streakNudge(progress: StoredProgress, today: string = dayKey()):
 }
 
 export function streakHeadline(streak: number): string {
-  if (streak <= 0) return 'Day 1 of making chai like Amma';
-  return `Day ${streak} of making chai like Amma`;
+  if (streak <= 0) return 'Day 1 of making chai like Ma';
+  return `Day ${streak} of making chai like Ma`;
 }
 
 export function unlockStatsFor(progress: StoredProgress): UnlockStats {

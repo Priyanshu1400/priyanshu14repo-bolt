@@ -30,7 +30,7 @@ const KIND_ICON: Record<NostalgiaFragment['kind'], React.ReactNode> = {
 };
 
 const KIND_LABEL: Record<NostalgiaFragment['kind'], string> = {
-  note: 'Note from Amma',
+  note: 'Note from Ma',
   audio: 'Sound',
   reference: '90s reference',
 };
@@ -243,7 +243,7 @@ export const MemoryAlbum: React.FC<MemoryAlbumProps> = ({
                 {discountUnlocked ? (
                   <>
                     <p className="mt-2 text-sm font-site-body text-[var(--ink-m)]">
-                      Amma’s naap earned this one. Use it on the signature kadak box.
+                      Ma’s naap earned this one. Use it on the signature kadak box.
                     </p>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <span className="px-4 py-2.5 hand-edge-sm border-2 border-dashed border-[var(--ink)] bg-white font-site-display text-lg tracking-[0.14em]">

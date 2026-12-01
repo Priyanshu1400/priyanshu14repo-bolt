@@ -1,6 +1,6 @@
 /**
  * Nostalgia fragments — the collectibles. Deliberately not XP or power-ups: each
- * one is a scrap of a 90s Indian kitchen (a note in Amma's hand, a sound you
+ * one is a scrap of a 90s Indian kitchen (a note in Ma's hand, a sound you
  * haven't heard in twenty years, a thing only that decade did), earned by
  * keeping the ritual rather than by grinding.
  */
@@ -32,7 +32,7 @@ export interface NostalgiaFragment {
   era: string;
   /** Shown once unlocked. */
   body: string;
-  /** Signed line for notes from Amma. */
+  /** Signed line for notes from Ma. */
   signature?: string;
   /** Synthesised clip, for audio fragments. */
   clip?: NostalgiaClip;
@@ -46,11 +46,11 @@ export const FRAGMENTS: NostalgiaFragment[] = [
     id: 'first-note',
     kind: 'note',
     title: 'Note under the tea tin',
-    era: 'Amma, in blue ballpoint',
+    era: 'Ma, in blue ballpoint',
     body: 'Chai banane se pehle haath dho lena. Aur naap dekh ke daalna — andaaza baad me aata hai, pehle naap seekho.',
-    signature: '— Amma',
+    signature: '— Ma',
     requirement: { rounds: 1 },
-    teaser: 'Finish one round and Amma leaves you a note.',
+    teaser: 'Finish one round and Ma leaves you a note.',
   },
   {
     id: 'cooker-whistle',
@@ -85,11 +85,11 @@ export const FRAGMENTS: NostalgiaFragment[] = [
     id: 'amma-measure-note',
     kind: 'note',
     title: 'Note on the back of a bill',
-    era: 'Amma, in a hurry',
+    era: 'Ma, in a hurry',
     body: 'Teen din se tum theek bana rahe ho. Ab dhyan do — doodh ka haath bhaari rakhna, paani ka halka. Yehi farq hai ghar aur tapri me.',
-    signature: '— Amma',
+    signature: '— Ma',
     requirement: { streak: 3 },
-    teaser: 'Keep a 3-day streak for Amma’s next note.',
+    teaser: 'Keep a 3-day streak for Ma’s next note.',
   },
   {
     id: 'crowd-roar',
@@ -106,7 +106,7 @@ export const FRAGMENTS: NostalgiaFragment[] = [
     kind: 'reference',
     title: 'The yellow STD/ISD board',
     era: '90s reference',
-    body: 'Rates dropped after eleven, so you waited with a cup in hand, watching the meter tick in paise while Amma asked whether you were eating properly.',
+    body: 'Rates dropped after eleven, so you waited with a cup in hand, watching the meter tick in paise while Ma asked whether you were eating properly.',
     requirement: { rounds: 8 },
     teaser: 'Brew 8 cups to find the booth still open.',
   },
@@ -124,9 +124,9 @@ export const FRAGMENTS: NostalgiaFragment[] = [
     id: 'amma-letter',
     kind: 'note',
     title: 'The full letter',
-    era: 'Amma, on ruled paper',
+    era: 'Ma, on ruled paper',
     body: 'Ab tumhein naap yaad ho gaya hai — haath ne seekh liya. Jab tum door raho, chai wahi rahegi jo main banati thi. Bas jaldi na karo, aur chakhne se pehle naapna mat bhoolo.',
-    signature: '— Amma, tumhari',
+    signature: '— Ma, tumhari',
     requirement: { streak: 7 },
     teaser: 'Seven days of the ritual earns the whole letter.',
   },
@@ -135,7 +135,7 @@ export const FRAGMENTS: NostalgiaFragment[] = [
     kind: 'audio',
     title: 'The 6 AM bell',
     era: 'Two lanes away',
-    body: 'It carried further in winter. Amma’s chai was always on the stove before it rang — that was how she knew she was on time.',
+    body: 'It carried further in winter. Ma’s chai was always on the stove before it rang — that was how she knew she was on time.',
     clip: 'temple-bell',
     requirement: { score: 95 },
     teaser: 'A 95% cup rings this bell.',

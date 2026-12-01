@@ -1,7 +1,14 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { ChaiGameArena } from '@/components/game/ChaiGameArena';
+
+// Browser-only: each round picks a random kitchen scenario, which would never
+// match a server-rendered copy and forces React to throw away the page.
+const ChaiGameArena = dynamic(
+  () => import('@/components/game/ChaiGameArena').then((mod) => mod.ChaiGameArena),
+  { ssr: false },
+);
 
 export default function GamePage() {
   const router = useRouter();

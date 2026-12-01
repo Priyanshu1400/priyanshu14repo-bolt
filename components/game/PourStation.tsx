@@ -281,7 +281,7 @@ export const PourStation: React.FC<PourStationProps> = ({
           <div className="relative w-16 sm:w-20 h-52 sm:h-60 rounded-b-2xl rounded-t-md border-2 border-[var(--ink)] bg-white/55 overflow-hidden hand-edge-sm">
             <div className="absolute inset-0 chalk-tick opacity-60 pointer-events-none" />
 
-            {/* Amma's tolerance band for this round */}
+            {/* Ma's tolerance band for this round */}
             <div
               className="absolute inset-x-0 bg-[var(--blue)]/22 border-y border-dashed border-[var(--blue)]/70 pointer-events-none"
               style={{ bottom: `${bandBottom}%`, height: `${bandHeight}%` }}

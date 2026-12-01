@@ -333,7 +333,7 @@ export const ChaiGameArena: React.FC<ChaiGameArenaProps> = ({ onExitGame, onGoTo
 
                 <div className="mt-7 pt-5 border-t border-dashed border-[var(--ink)]/25">
                   <p className="text-[11px] font-site-logo uppercase tracking-[0.16em] text-[var(--ink-l)] mb-3">
-                    Amma's proportion for this round — {RITUAL_TOTAL} ml total
+                    Ma's proportion for this round — {RITUAL_TOTAL} ml total
                   </p>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {INGREDIENTS.map((ing) => (

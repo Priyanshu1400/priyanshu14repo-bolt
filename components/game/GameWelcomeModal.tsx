@@ -63,7 +63,7 @@ export default function GameWelcomeModal() {
         </button>
 
         <img
-          src="/game/chai-signature-box.jpg"
+          src="/product/box-hero.webp"
           alt=""
           className="game-welcome__photo"
         />
@@ -71,7 +71,7 @@ export default function GameWelcomeModal() {
         <div className="game-welcome__body">
           <p className="game-welcome__eyebrow">The Measurement Ritual</p>
           <h2 id="game-welcome-title" className="game-welcome__title">
-            Make chai like Amma before you shop
+            Make chai like Ma before you shop
           </h2>
           <p className="game-welcome__copy">
             Hold to pour. Release to stop. See if your naap is still ghar jaisi —

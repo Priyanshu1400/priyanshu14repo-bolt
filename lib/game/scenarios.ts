@@ -119,7 +119,7 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: 'amma-fasting',
-    title: "Amma's fasting — light and sweet",
+    title: "Ma's fasting — light and sweet",
     ammaLine: 'Vrat hai mera. Halki chai, par meethi honi chahiye.',
     multipliers: { tea: 0.7, milk: 1.1, jaggery: 1.25 },
     toleranceScale: 0.95,

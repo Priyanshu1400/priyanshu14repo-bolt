@@ -5087,10 +5087,11 @@ img {
   animation: bubblePop 1.4s infinite ease-out;
 }
 
+/* Sits above the navbar (99) and announcement bar (100) so the card is never covered */
 .game-welcome {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: 300;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -5108,7 +5109,9 @@ img {
   position: relative;
   z-index: 1;
   width: min(520px, 100%);
-  overflow: hidden;
+  max-height: calc(100dvh - 32px);
+  overflow-x: hidden;
+  overflow-y: auto;
   background: var(--cream);
   border: 2px solid var(--text);
   border-radius: 18px 24px 16px 22px / 22px 16px 24px 18px;
@@ -5116,9 +5119,15 @@ img {
 }
 
 .game-welcome__photo {
+  display: block;
   width: 100%;
-  height: 180px;
+  height: 260px;
   object-fit: cover;
+  /* Keep the whole box and the ginger/cardamom beside it in frame */
+  object-position: center 41%;
+}
+@media (max-width: 480px) {
+  .game-welcome__photo { height: 200px; }
 }
 
 .game-welcome__close {

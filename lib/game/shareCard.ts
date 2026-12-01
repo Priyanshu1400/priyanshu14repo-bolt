@@ -432,7 +432,7 @@ export async function renderShareCard(data: ShareCardData): Promise<HTMLCanvasEl
   ctx.fill();
   ctx.stroke();
 
-  const streakText = `DAY ${data.streakDay} OF MAKING CHAI LIKE AMMA`;
+  const streakText = `DAY ${data.streakDay} OF MAKING CHAI LIKE MA`;
   const streakTracking = 2;
   ctx.fillStyle = '#ffffff';
   // Long streak counts must shrink rather than run past the ribbon's edges.

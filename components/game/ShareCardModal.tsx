@@ -21,7 +21,7 @@ interface ShareCardModalProps {
 type Status = 'idle' | 'rendering' | 'ready' | 'failed';
 
 function captionFor(data: ShareCardData) {
-  return `${data.score}% — ${data.bandTitle}. Day ${data.streakDay} of making chai like Amma. 300ml T · The Measurement Ritual`;
+  return `${data.score}% — ${data.bandTitle}. Day ${data.streakDay} of making chai like Ma. 300ml T · The Measurement Ritual`;
 }
 
 export const ShareCardModal: React.FC<ShareCardModalProps> = ({ isOpen, data, onClose }) => {

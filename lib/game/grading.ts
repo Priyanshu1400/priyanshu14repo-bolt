@@ -14,7 +14,7 @@ const WEIGHTS: Record<IngredientId, number> = {
 
 /** Error, in tolerances, at which an ingredient scores nothing at all. */
 const ZERO_AT = 2.45;
-/** Accuracy still earned when landing exactly on the edge of Amma's tolerance. */
+/** Accuracy still earned when landing exactly on the edge of Ma's tolerance. */
 const EDGE_ACCURACY = 0.65;
 
 export type GradeBand = 'amma' | 'ghar' | 'hostel' | 'disaster';
@@ -91,7 +91,7 @@ function bandFor(score: number): { band: GradeBand; title: string; verdict: stri
   if (score >= 90) {
     return {
       band: 'amma',
-      title: 'Amma-Approved',
+      title: 'Ma-Approved',
       verdict: 'Bilkul mere haath jaisi. Aaj tumne naap ko samajh liya.',
     };
   }
