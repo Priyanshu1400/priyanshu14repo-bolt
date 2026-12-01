@@ -44,7 +44,7 @@ export const TEA_PRODUCT = {
   name: '300ml Tea — Adrak & Elaichi',
   price: TEA_UNIT_PRICE,
   originalPrice: TEA_LIST_PRICE,
-  image: '/figma-home/product-box.png',
+  image: '/product/box-hero.webp',
   variant: 'Adrak & Elaichi',
 };
 

@@ -221,7 +221,7 @@ export default function HomePage() {
             <span className="hp-shop__brand">300ml TEA</span>
           </div>
           <div className="hp-shop__card">
-            <img src="/figma-home/product-box.png" alt="300ml Tea — Adrak & Elaichi" className="hp-shop__box" />
+            <img src="/product/box-hero.webp" alt="300ml Tea — Adrak & Elaichi" className="hp-shop__box" />
             <h3>300ml Tea — Adrak &amp; Elaichi <span>(10 sachets)</span></h3>
             <div className="hp-shop__row">
               <div className="hp-shop__price">

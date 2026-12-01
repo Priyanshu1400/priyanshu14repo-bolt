@@ -99,7 +99,7 @@ function parseItems(cartData: unknown, fallbackTotal?: number | null): LineItem[
         sachets: '(10 Sachets)',
         price: 'Rs. 160',
         quantity,
-        image: '/figma-home/product-box.png',
+        image: '/product/box-hero.webp',
         invoiceUrl: '',
       },
     ];
@@ -114,7 +114,7 @@ function parseItems(cartData: unknown, fallbackTotal?: number | null): LineItem[
       sachets: '(10 Sachets)',
       price: `Rs. ${price}`,
       quantity,
-      image: asString(rec.image || rec.image_url) || '/figma-home/product-box.png',
+      image: asString(rec.image || rec.image_url) || '/product/box-hero.webp',
       invoiceUrl: asString(rec.invoice_url || rec.invoice),
     };
   });

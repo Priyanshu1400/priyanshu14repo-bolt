@@ -367,7 +367,7 @@ export async function POST(req: NextRequest) {
         sachets: '(10 Sachets)',
         price: `Rs. ${price}`,
         quantity,
-        image: asString(pick(productItem || {}, ['image', 'image_url'])) || '/figma-home/product-box.png',
+        image: asString(pick(productItem || {}, ['image', 'image_url'])) || '/product/box-hero.webp',
         invoiceUrl,
       },
       deliveryAddress: formatAddress(order) || 'Delivery address is not available yet.',

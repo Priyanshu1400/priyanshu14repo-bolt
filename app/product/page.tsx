@@ -5,10 +5,13 @@ import FAQSection from '@/components/FAQSection';
 import { useCart, TEA_PRODUCT } from '@/components/CartContext';
 
 const GALLERY = [
-  '/figma-shop/gallery-main.png',
-  '/figma-shop/thumb-2.png',
-  '/figma-shop/thumb-3.png',
-  '/figma-shop/thumb-4.png',
+  '/product/box-hero.webp',
+  '/product/box-front.webp',
+  '/product/box-back.webp',
+  '/product/box-side.webp',
+  '/product/nutrition.webp',
+  '/product/how-to-brew.webp',
+  '/product/scan-and-brew.webp',
 ];
 
 const FEATURES = [

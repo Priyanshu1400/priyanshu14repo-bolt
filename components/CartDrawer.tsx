@@ -13,7 +13,7 @@ declare global {
   }
 }
 
-const PRODUCT_IMAGE_FALLBACK = '/figma-home/product-box.png';
+const PRODUCT_IMAGE_FALLBACK = '/product/box-hero.webp';
 
 export default function CartDrawer() {
   const {
