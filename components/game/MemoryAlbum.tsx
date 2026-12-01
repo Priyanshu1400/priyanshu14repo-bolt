@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Lock, Play, Square, BookOpen, Tv, Volume2, Ticket, Copy, Check } from 'lucide-react';
+import { X, Lock, Play, Square, BookOpen, Tv, Volume2 } from 'lucide-react';
 import {
   FRAGMENTS,
   NostalgiaFragment,
@@ -10,17 +10,14 @@ import {
   requirementProgress,
   UnlockStats,
 } from '@/lib/game/fragments';
-import { DISCOUNT } from '@/lib/game/progress';
 import { audioEngine } from '@/lib/game/audioEngine';
 
 interface MemoryAlbumProps {
   isOpen: boolean;
   unlockedIds: string[];
   stats: UnlockStats;
-  discountUnlocked: boolean;
   highlightId?: string | null;
   onClose: () => void;
-  onGoToStore: () => void;
 }
 
 const KIND_ICON: Record<NostalgiaFragment['kind'], React.ReactNode> = {
@@ -39,13 +36,10 @@ export const MemoryAlbum: React.FC<MemoryAlbumProps> = ({
   isOpen,
   unlockedIds,
   stats,
-  discountUnlocked,
   highlightId,
   onClose,
-  onGoToStore,
 }) => {
   const [playingId, setPlayingId] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const unlocked = useMemo(() => new Set(unlockedIds), [unlockedIds]);
 
@@ -63,22 +57,6 @@ export const MemoryAlbum: React.FC<MemoryAlbumProps> = ({
   useEffect(() => {
     if (!isOpen) setPlayingId(null);
   }, [isOpen]);
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = window.setTimeout(() => setCopied(false), 2200);
-    return () => window.clearTimeout(timer);
-  }, [copied]);
-
-  const handleCopyCode = async () => {
-    try {
-      await navigator.clipboard.writeText(DISCOUNT.code);
-      setCopied(true);
-      audioEngine.playChime(660);
-    } catch {
-      setCopied(false);
-    }
-  };
 
   return (
     <AnimatePresence>
@@ -218,65 +196,6 @@ export const MemoryAlbum: React.FC<MemoryAlbumProps> = ({
                   </div>
                 );
               })}
-
-              {/* The business tie-back, kept inside the album so it reads as a reward. */}
-              <div
-                className={`hand-edge-sm border-2 p-4 sm:p-5 ${
-                  discountUnlocked
-                    ? 'border-[var(--ink)] bg-[var(--blue-pale)]'
-                    : 'border-dashed border-[var(--ink)]/35 bg-white/45'
-                }`}
-              >
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-site-logo uppercase tracking-[0.14em] text-[var(--ink-l)]">
-                  <Ticket className="w-3.5 h-3.5" />
-                  Reward
-                </span>
-
-                <h3
-                  className={`mt-1 text-base sm:text-lg font-site-display leading-tight ${
-                    discountUnlocked ? '' : 'text-[var(--ink-l)]'
-                  }`}
-                >
-                  {DISCOUNT.percent}% off a real 300ml T box
-                </h3>
-
-                {discountUnlocked ? (
-                  <>
-                    <p className="mt-2 text-sm font-site-body text-[var(--ink-m)]">
-                      Ma’s naap earned this one. Use it on the signature kadak box.
-                    </p>
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <span className="px-4 py-2.5 hand-edge-sm border-2 border-dashed border-[var(--ink)] bg-white font-site-display text-lg tracking-[0.14em]">
-                        {DISCOUNT.code}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleCopyCode}
-                        className="flex items-center gap-1.5 px-3 py-2.5 hand-edge-sm border-2 border-[var(--ink)] bg-white text-xs font-site-logo font-semibold"
-                      >
-                        {copied ? (
-                          <Check className="w-3.5 h-3.5 text-[var(--blue-dark)]" />
-                        ) : (
-                          <Copy className="w-3.5 h-3.5" />
-                        )}
-                        {copied ? 'Copied' : 'Copy code'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={onGoToStore}
-                        className="px-4 py-2.5 hand-edge-sm border-2 border-[var(--ink)] bg-[var(--orange)] text-white text-xs font-site-logo font-semibold"
-                      >
-                        Use it in the store
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <p className="mt-2 text-sm font-site-body text-[var(--ink-l)] italic">
-                    Unlocks at a {DISCOUNT.streakRequirement}-day streak, or with one{' '}
-                    {DISCOUNT.scoreRequirement}% cup.
-                  </p>
-                )}
-              </div>
             </div>
           </motion.div>
         </motion.div>

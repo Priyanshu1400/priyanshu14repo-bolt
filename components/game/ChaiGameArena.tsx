@@ -13,7 +13,7 @@ import {
 import { gradeRound } from '@/lib/game/grading';
 import { PourRecord, RoundTarget } from '@/lib/game/types';
 import { FRAGMENTS } from '@/lib/game/fragments';
-import { DISCOUNT, RoundOutcome, isDiscountUnlocked } from '@/lib/game/progress';
+import { RoundOutcome } from '@/lib/game/progress';
 import { useProgress } from '@/lib/game/useProgress';
 import { ShareCardData } from '@/lib/game/shareCard';
 import { PourStation } from './PourStation';
@@ -184,7 +184,6 @@ export const ChaiGameArena: React.FC<ChaiGameArenaProps> = ({ onExitGame, onGoTo
         overflowed: item.overflowed,
       })),
       totalPoured: grade.totalPoured,
-      discountCode: isDiscountUnlocked(outcome.progress) ? DISCOUNT.code : null,
       dateLabel: new Date().toLocaleDateString(undefined, {
         day: 'numeric',
         month: 'short',
@@ -451,8 +450,6 @@ export const ChaiGameArena: React.FC<ChaiGameArenaProps> = ({ onExitGame, onGoTo
                 newlyUnlocked={outcome.newlyUnlocked}
                 unlockedCount={outcome.progress.unlocked.length}
                 fragmentTotal={FRAGMENTS.length}
-                discountUnlocked={isDiscountUnlocked(outcome.progress)}
-                discountJustUnlocked={outcome.discountJustUnlocked}
                 onOpenAlbum={handleOpenAlbum}
                 onShare={() => setShareOpen(true)}
                 onPlayAgain={handleNewRound}
@@ -467,10 +464,8 @@ export const ChaiGameArena: React.FC<ChaiGameArenaProps> = ({ onExitGame, onGoTo
         isOpen={albumOpen}
         unlockedIds={progress.unlocked}
         stats={stats}
-        discountUnlocked={isDiscountUnlocked(progress)}
         highlightId={albumHighlight}
         onClose={() => setAlbumOpen(false)}
-        onGoToStore={onGoToStore}
       />
 
       <ShareCardModal isOpen={shareOpen} data={shareData} onClose={() => setShareOpen(false)} />

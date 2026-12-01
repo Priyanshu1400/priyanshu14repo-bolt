@@ -20,7 +20,6 @@ export interface ShareCardData {
   streakDay: number;
   ingredients: ShareCardIngredient[];
   totalPoured: number;
-  discountCode?: string | null;
   dateLabel: string;
 }
 
@@ -315,7 +314,7 @@ export async function renderShareCard(data: ShareCardData): Promise<HTMLCanvasEl
   ctx.setLineDash([]);
 
   /**
-   * The bottom of the card is anchored (footer, reward chip, streak ribbon, then
+   * The bottom of the card is anchored (footer, streak ribbon, then
    * the bars above them) while the hero block flows from the top, so a long
    * verdict or a two-line scenario can never push anything off the paper.
    */
@@ -324,12 +323,10 @@ export async function renderShareCard(data: ShareCardData): Promise<HTMLCanvasEl
   /** The glass sits at the right of the hero block, so hero text stops short of it. */
   const HERO_WIDTH = 640;
   const footerBaseline = 1288;
-  const chipHeight = 76;
   const ribbonHeight = 88;
   const rowGap = 54;
 
-  const chipY = data.discountCode ? footerBaseline - 46 - chipHeight : null;
-  const ribbonBottom = chipY !== null ? chipY - 18 : footerBaseline - 46;
+  const ribbonBottom = footerBaseline - 46;
   const ribbonY = ribbonBottom - ribbonHeight;
   const barsBlockHeight = data.ingredients.length * rowGap + 40;
   const barsTop = ribbonY - 48 - barsBlockHeight;
@@ -450,28 +447,6 @@ export async function renderShareCard(data: ShareCardData): Promise<HTMLCanvasEl
     ribbonY + ribbonHeight / 2 + streakSize / 3,
     streakTracking,
   );
-
-  // --- Reward chip ---
-  if (data.discountCode && chipY !== null) {
-    ctx.fillStyle = FALLBACK.orangePale;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 4;
-    ctx.setLineDash([14, 10]);
-    roundedRect(ctx, MARGIN, chipY, CONTENT_WIDTH, chipHeight, [18, 24, 16, 22]);
-    ctx.fill();
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    ctx.fillStyle = FALLBACK.orangeDark;
-    ctx.font = `600 22px ${LOGO}`;
-    drawTracked(ctx, 'UNLOCKED', MARGIN + 28, chipY + 50, 3);
-
-    ctx.fillStyle = ink;
-    ctx.font = `400 34px ${DISPLAY}`;
-    ctx.textAlign = 'right';
-    ctx.fillText(data.discountCode, SHARE_CARD_WIDTH - MARGIN - 28, chipY + 52);
-    ctx.textAlign = 'left';
-  }
 
   // --- Footer ---
   ctx.fillStyle = inkLight;

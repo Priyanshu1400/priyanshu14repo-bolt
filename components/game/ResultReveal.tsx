@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion, animate, useMotionValue, useMotionValueEvent } from 'motion/react';
 import confetti from 'canvas-confetti';
 import {
@@ -10,16 +10,13 @@ import {
   Flame,
   Album,
   Sparkles,
-  Ticket,
-  Copy,
-  Check,
   Trophy,
 } from 'lucide-react';
 import { GradeResult } from '@/lib/game/grading';
 import { INGREDIENT_BY_ID, RITUAL_TOTAL, formatAmount } from '@/lib/game/scenarios';
 import { Scenario } from '@/lib/game/types';
 import { NostalgiaFragment } from '@/lib/game/fragments';
-import { DISCOUNT, StreakEvent, streakHeadline } from '@/lib/game/progress';
+import { StreakEvent, streakHeadline } from '@/lib/game/progress';
 import { audioEngine } from '@/lib/game/audioEngine';
 
 interface ResultRevealProps {
@@ -32,8 +29,6 @@ interface ResultRevealProps {
   newlyUnlocked: NostalgiaFragment[];
   unlockedCount: number;
   fragmentTotal: number;
-  discountUnlocked: boolean;
-  discountJustUnlocked: boolean;
   onOpenAlbum: (fragmentId?: string) => void;
   onShare: () => void;
   onPlayAgain: () => void;
@@ -75,8 +70,6 @@ export const ResultReveal: React.FC<ResultRevealProps> = ({
   newlyUnlocked,
   unlockedCount,
   fragmentTotal,
-  discountUnlocked,
-  discountJustUnlocked,
   onOpenAlbum,
   onShare,
   onPlayAgain,
@@ -84,23 +77,6 @@ export const ResultReveal: React.FC<ResultRevealProps> = ({
 }) => {
   const scoreRef = useRef<HTMLSpanElement>(null);
   const displayed = useMotionValue(0);
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = window.setTimeout(() => setCopied(false), 2200);
-    return () => window.clearTimeout(timer);
-  }, [copied]);
-
-  const handleCopyCode = async () => {
-    try {
-      await navigator.clipboard.writeText(DISCOUNT.code);
-      setCopied(true);
-      audioEngine.playChime(660);
-    } catch {
-      setCopied(false);
-    }
-  };
 
   useMotionValueEvent(displayed, 'change', (value) => {
     if (scoreRef.current) {
@@ -308,46 +284,6 @@ export const ResultReveal: React.FC<ResultRevealProps> = ({
                 <ArrowRight className="w-4 h-4 shrink-0 text-[var(--ink-m)]" />
               </button>
             ))}
-          </div>
-        </motion.div>
-      )}
-
-      {/* The reward that points back at the real product */}
-      {discountUnlocked && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6, type: 'spring', stiffness: 110, damping: 20 }}
-          className="mt-3 hand-edge border-2 border-[var(--ink)] bg-white px-4 py-4"
-        >
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-site-logo uppercase tracking-[0.16em] text-[var(--blue-dark)]">
-            <Ticket className="w-3.5 h-3.5" />
-            {discountJustUnlocked ? 'Unlocked just now' : 'Already unlocked'}
-          </span>
-
-          <p className="mt-1 text-base sm:text-lg font-site-display leading-tight">
-            {DISCOUNT.percent}% off a real 300ml T box
-          </p>
-          <p className="mt-0.5 text-sm font-caveat text-[var(--ink-m)]">
-            “Naap seekh liya. Ab asli chai bhi ghar aane do.”
-          </p>
-
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="px-4 py-2.5 hand-edge-sm border-2 border-dashed border-[var(--ink)] bg-[var(--cream)] font-site-display tracking-[0.14em]">
-              {DISCOUNT.code}
-            </span>
-            <button
-              type="button"
-              onClick={handleCopyCode}
-              className="flex items-center gap-1.5 px-3 py-2.5 hand-edge-sm border-2 border-[var(--ink)] bg-white text-xs font-site-logo font-semibold"
-            >
-              {copied ? (
-                <Check className="w-3.5 h-3.5 text-[var(--blue-dark)]" />
-              ) : (
-                <Copy className="w-3.5 h-3.5" />
-              )}
-              {copied ? 'Copied' : 'Copy code'}
-            </button>
           </div>
         </motion.div>
       )}

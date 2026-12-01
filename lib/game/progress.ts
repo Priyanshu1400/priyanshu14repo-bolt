@@ -1,5 +1,5 @@
 /**
- * Streak, unlock and discount persistence for The Measurement Ritual.
+ * Streak and unlock persistence for The Measurement Ritual.
  *
  * Everything here is pure except load/save, so the streak rules can be reasoned
  * about (and tested) without a browser. "Day" means the player's local calendar
@@ -22,8 +22,6 @@ export interface StoredProgress {
   bestScore: number;
   lastScore: number | null;
   unlocked: string[];
-  /** Day the discount was earned, or null while still locked. */
-  discountUnlockedOn: string | null;
 }
 
 export type StreakEvent = 'first' | 'continued' | 'sameDay' | 'broken';
@@ -34,17 +32,8 @@ export interface RoundOutcome {
   /** The streak that was lost, when the event is 'broken'. */
   brokenFrom: number | null;
   newlyUnlocked: NostalgiaFragment[];
-  discountJustUnlocked: boolean;
   isPersonalBest: boolean;
 }
-
-/** The reward that ties the game back to the shop. */
-export const DISCOUNT = {
-  code: 'AMMA300',
-  percent: 15,
-  streakRequirement: 3,
-  scoreRequirement: 90,
-} as const;
 
 export function emptyProgress(): StoredProgress {
   return {
@@ -57,7 +46,6 @@ export function emptyProgress(): StoredProgress {
     bestScore: 0,
     lastScore: null,
     unlocked: [],
-    discountUnlockedOn: null,
   };
 }
 
@@ -175,16 +163,6 @@ export function unlockStatsFor(progress: StoredProgress): UnlockStats {
   };
 }
 
-export function isDiscountUnlocked(progress: StoredProgress): boolean {
-  return progress.discountUnlockedOn !== null;
-}
-
-function discountEarned(progress: StoredProgress): boolean {
-  return (
-    progress.streak >= DISCOUNT.streakRequirement || progress.bestScore >= DISCOUNT.scoreRequirement
-  );
-}
-
 /**
  * Folds a finished round into the saved progress. Extra rounds on the same day
  * still count for scores and unlocks, but the streak only moves once a day.
@@ -231,11 +209,6 @@ export function commitRound(
   const newIds = unlockedNow.filter((id) => !alreadyUnlocked.has(id));
   next.unlocked = [...previous.unlocked, ...newIds];
 
-  const discountJustUnlocked = !isDiscountUnlocked(previous) && discountEarned(next);
-  if (discountJustUnlocked) {
-    next.discountUnlockedOn = today;
-  }
-
   return {
     progress: next,
     event,
@@ -243,7 +216,6 @@ export function commitRound(
     newlyUnlocked: newIds
       .map((id) => FRAGMENTS.find((fragment) => fragment.id === id))
       .filter((fragment): fragment is NostalgiaFragment => Boolean(fragment)),
-    discountJustUnlocked,
     isPersonalBest: score > previous.bestScore && previous.totalRounds > 0,
   };
 }
@@ -287,8 +259,6 @@ export function loadProgress(): StoredProgress {
               typeof id === 'string' && FRAGMENTS.some((fragment) => fragment.id === id),
           )
         : [],
-      discountUnlockedOn:
-        typeof parsed.discountUnlockedOn === 'string' ? parsed.discountUnlockedOn : null,
     });
   } catch {
     // Corrupt or blocked storage should never stop someone from playing.
