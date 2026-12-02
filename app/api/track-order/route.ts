@@ -129,6 +129,22 @@ function findDeep(source: unknown, test: (key: string, value: unknown) => boolea
   return undefined;
 }
 
+/** TEMPORARY diagnostic: path, raw value and India time of every date-like field. */
+function listDateFields(source: unknown, path = '', depth = 0, out: { path: string; raw: string; ist: string }[] = []) {
+  const rec = asRecord(source);
+  if (!rec || depth > 5) return out;
+  for (const [key, value] of Object.entries(rec)) {
+    const here = path ? `${path}.${key}` : key;
+    if (asRecord(value) || Array.isArray(value)) {
+      const items = Array.isArray(value) ? value.slice(0, 3) : [value];
+      items.forEach((item, i) => listDateFields(item, Array.isArray(value) ? `${here}[${i}]` : here, depth + 1, out));
+    } else if (/(date|time|_at$|_on$|created|placed|updated|edd)/i.test(key) && toDate(value)) {
+      out.push({ path: here, raw: asString(value), ist: formatDate(value, true) });
+    }
+  }
+  return out;
+}
+
 function orderCreatedAt(order: Json): unknown {
   return (
     pick(order, ['order_created_at', 'order_placed_at', 'order_date', 'order_date_time', 'placed_at', 'placed_on', 'created_at', 'createdAt', 'created_on']) ||
@@ -462,6 +478,9 @@ export async function POST(req: NextRequest) {
         mobile: asString(pick(asRecord(customer) || order, ['phone', 'mobile', 'customer_phone'])) || '—',
         email: asString(pick(asRecord(customer) || order, ['email', 'customer_email'])) || '—',
       },
+      // TEMPORARY diagnostic: every date-like field in Shiprocket's reply (path + value only,
+      // no personal data), to find which one is the order-placed time. Remove after use.
+      ...(body.debugDates === true ? { _dateFields: listDateFields(order) } : {}),
     });
   } catch (err) {
     console.error('[track-order]', err);
