@@ -68,11 +68,79 @@ function unwrapOrder(payload: unknown): Json | null {
   return nested || root;
 }
 
+/**
+ * Shiprocket sends dates as ISO strings, "YYYY-MM-DD HH:mm:ss", or Unix
+ * timestamps (seconds or milliseconds, sometimes as strings). Null if none of those.
+ */
+function toDate(value: unknown): Date | null {
+  const raw = asString(value);
+  if (!raw) return null;
+  let date: Date;
+  if (/^\d{9,13}$/.test(raw)) {
+    const n = Number(raw);
+    date = new Date(raw.length <= 10 ? n * 1000 : n);
+  } else {
+    date = new Date(raw.includes('T') || raw.includes('-') ? raw : raw.replace(' ', 'T'));
+  }
+  const year = date.getFullYear();
+  return Number.isNaN(date.getTime()) || year < 2020 || year > 2100 ? null : date;
+}
+
+/** First value anywhere in `source` (searching nested objects) whose key passes `test`. */
+function findDeep(source: unknown, test: (key: string, value: unknown) => boolean, depth = 0): unknown {
+  const rec = asRecord(source);
+  if (!rec || depth > 4) return undefined;
+  for (const [key, value] of Object.entries(rec)) {
+    if (value !== null && value !== undefined && value !== '' && test(key, value)) return value;
+  }
+  for (const value of Object.values(rec)) {
+    const found = findDeep(value, test, depth + 1);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+function orderCreatedAt(order: Json): unknown {
+  return (
+    pick(order, ['created_at', 'order_date', 'placed_at', 'createdAt', 'order_created_at', 'created_on', 'placed_on', 'order_date_time']) ||
+    asRecord(order.order)?.created_at ||
+    findDeep(order, (key, value) => /(created|placed|order).*(at|date|time|on)$/i.test(key) && toDate(value) !== null)
+  );
+}
+
+/** Name from a customer/address record: "name", "full_name", or first + last. */
+function personName(rec: Json | null): string {
+  if (!rec) return '';
+  const whole = asString(pick(rec, ['name', 'full_name', 'customer_name', 'consignee_name', 'buyer_name', 'billing_name']));
+  if (whole) return whole;
+  return [asString(pick(rec, ['first_name', 'firstname', 'fname'])), asString(pick(rec, ['last_name', 'lastname', 'lname']))]
+    .filter(Boolean)
+    .join(' ');
+}
+
+function customerName(order: Json): string {
+  const sources = [
+    asRecord(order.customer),
+    asRecord(order.customer_details),
+    asRecord(order.shipping_address),
+    asRecord(order.billing_address),
+    asRecord(order.delivery_address),
+    asRecord(order.address),
+    asRecord(order.customer_address),
+    order,
+  ];
+  for (const source of sources) {
+    const name = personName(source);
+    if (name) return name;
+  }
+  return '';
+}
+
 function formatDate(value: unknown, withTime = false): string {
   const raw = asString(value);
   if (!raw) return '';
-  const date = new Date(raw.includes('T') || raw.includes('-') ? raw : raw.replace(' ', 'T'));
-  if (Number.isNaN(date.getTime())) return raw;
+  const date = toDate(value);
+  if (!date) return raw;
   const day = date.getDate();
   const month = date.toLocaleString('en-IN', { month: 'long' });
   const year = date.getFullYear();
@@ -86,10 +154,10 @@ function formatDate(value: unknown, withTime = false): string {
 }
 
 function formatTimeOnly(value: unknown): string {
-  const raw = asString(value);
-  if (!raw) return '';
-  const date = new Date(raw.includes('T') || raw.includes('-') ? raw : raw.replace(' ', 'T'));
-  if (Number.isNaN(date.getTime())) return '';
+  const date = toDate(value);
+  if (!date) return '';
+  // A bare date (no time) parses as midnight; "by 12:00AM" would be misleading.
+  if (date.getHours() === 0 && date.getMinutes() === 0) return '';
   return date
     .toLocaleString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true })
     .replace(/\s/g, '')
@@ -164,11 +232,9 @@ function collectActivities(order: Json): Json[] {
   return out;
 }
 
-function buildSteps(order: Json) {
+function buildSteps(order: Json, currentStep: number) {
   const times = ['', '', '', '', ''];
-  const created =
-    pick(order, ['created_at', 'order_date', 'placed_at', 'createdAt']) ||
-    asRecord(order.order)?.created_at;
+  const created = orderCreatedAt(order);
   if (created) times[0] = formatDate(created, true);
 
   for (const activity of collectActivities(order)) {
@@ -177,9 +243,10 @@ function buildSteps(order: Json) {
     if (step >= 0 && when && !times[step]) times[step] = when;
   }
 
+  // A step that's already reached is never "Pending", even without a timestamp.
   return STEP_LABELS.map((label, index) => ({
     label,
-    time: times[index] || 'Pending',
+    time: times[index] || (index <= currentStep ? 'Done' : 'Pending'),
   }));
 }
 
@@ -211,9 +278,11 @@ function paymentLabel(order: Json): string {
     pick(order, ['payment_type', 'payment_method', 'payment_status', 'payment_mode'])
   );
   const s = raw.toLowerCase();
+  // Partial COD ("PARTIAL_PAID", "partial_cod"…) first: it also contains "paid"/"cod".
+  if (s.includes('partial')) return 'Partially paid (rest on delivery)';
   if (s.includes('cod') || s.includes('cash')) return 'Cash on Delivery';
   if (s.includes('paid') || s.includes('prepaid') || s.includes('online') || s.includes('success')) {
-    return raw || 'Paid';
+    return 'Paid';
   }
   return raw || '—';
 }
@@ -358,9 +427,9 @@ export async function POST(req: NextRequest) {
             time: formatTimeOnly(edd) ? `by ${formatTimeOnly(edd)}` : '',
           }
         : null,
-      steps: buildSteps(order),
+      steps: buildSteps(order, currentStep),
       orderId: asString(pick(order, ['order_id', 'channel_order_id', 'id'])) || awb,
-      orderDate: formatDate(pick(order, ['created_at', 'order_date', 'placed_at']), false) || '—',
+      orderDate: formatDate(orderCreatedAt(order), false) || '—',
       totalPaid: `Rs. ${total}`,
       paymentStatus: paymentLabel(order),
       product: {
@@ -373,7 +442,7 @@ export async function POST(req: NextRequest) {
       },
       deliveryAddress: formatAddress(order) || 'Delivery address is not available yet.',
       contact: {
-        name: asString(pick(asRecord(customer) || order, ['name', 'customer_name', 'consignee_name', 'first_name'])) || '—',
+        name: customerName(order) || '—',
         mobile: asString(pick(asRecord(customer) || order, ['phone', 'mobile', 'customer_phone'])) || '—',
         email: asString(pick(asRecord(customer) || order, ['email', 'customer_email'])) || '—',
       },

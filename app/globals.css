@@ -2871,13 +2871,25 @@ img {
   /* On phones the long order ID gets its own full-width row. */
   .tr-summary > .tr-summary__id { grid-column: 1 / -1; }
   .tr-details { grid-template-columns: 1fr; }
-  .tr-stepper { grid-template-columns: 1fr; gap: 18px; }
-  .tr-step { align-items: flex-start; text-align: left; padding-left: 8px; }
+  /* Vertical timeline on phones: dot on the left, text beside it, and the
+     rail running dot-to-dot behind the dots (never through the text). */
+  .tr-stepper { grid-template-columns: 1fr; gap: 18px; padding: 8px 0 0; }
+  .tr-step {
+    display: grid;
+    grid-template-columns: 24px 1fr;
+    column-gap: 14px;
+    row-gap: 2px;
+    align-items: start;
+    text-align: left;
+  }
+  .tr-step__dot { grid-row: 1 / span 2; }
+  .tr-step__label, .tr-step__time { grid-column: 2; max-width: none; }
+  .tr-step__label { padding-top: 3px; }
   .tr-step__rail {
-    left: 11px;
+    left: 10.5px;
     top: 24px;
     width: 3px;
-    height: calc(100% + 18px);
+    height: calc(100% - 24px + 18px);
   }
   .tr-hero__title { flex-wrap: wrap; }
   .tr-card .hp-btn { width: 100%; min-width: 0; }
