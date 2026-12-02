@@ -53,6 +53,15 @@ export async function POST(req: NextRequest) {
       ? status
       : 'Confirmed';
 
+    // Keep the raw payload first, so partner codes can be matched to orders even
+    // if saving the order row below fails. A failure here never fails the webhook.
+    const { error: eventError } = await supabase
+      .from('order_events')
+      .insert({ order_id, payload: body });
+    if (eventError) {
+      console.error('[webhook/order] order_events insert failed:', eventError.message);
+    }
+
     const { error } = await supabase.from('orders').upsert(
       {
         order_id,
@@ -69,15 +78,6 @@ export async function POST(req: NextRequest) {
     if (error) {
       console.error('[webhook/order] Supabase error:', error.message);
       return NextResponse.json({ error: 'DB error' }, { status: 500 });
-    }
-
-    // Keep the raw payload so partner codes can be matched to orders. A failure
-    // here must never fail the webhook: the order itself is already saved.
-    const { error: eventError } = await supabase
-      .from('order_events')
-      .insert({ order_id, payload: body });
-    if (eventError) {
-      console.error('[webhook/order] order_events insert failed:', eventError.message);
     }
 
     return NextResponse.json({ received: true }, { status: 200 });

@@ -1,10 +1,17 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { FileText, MapPin, Phone } from 'lucide-react';
 import { TEA_UNIT_PRICE } from '@/lib/pricing';
+import { useCart } from '@/components/CartContext';
+
+/** Query names Shiprocket (or a payment gateway) may use for the order number on the redirect. */
+const ORDER_ID_PARAMS = [
+  'order_id', 'orderId', 'orderid', 'oid', 'order', 'order_number', 'orderNumber',
+  'platform_order_id', 'fastrr_order_id', 'sr_order_id', 'awb',
+];
 
 interface StoredOrder {
   order_id: string;
@@ -127,13 +134,98 @@ function contactName(cartData: unknown): string {
   return asString(customer?.name || customer?.full_name || customer?.first_name) || '—';
 }
 
+/** Everything the page shows about one order, whichever source it came from. */
+interface OrderDetails {
+  orderId: string;
+  orderDate: string;
+  totalPaid: string;
+  paymentStatus: string;
+  items: LineItem[];
+  deliveryAddress: string;
+  contact: { name: string; mobile: string; email: string };
+}
+
+/** "PARTIAL_PAID" -> "Partially paid (rest on delivery)", "COD" -> "Cash on Delivery", … */
+function readablePayment(raw: string): string {
+  const value = raw.toLowerCase();
+  if (value.includes('partial')) return 'Partially paid (rest on delivery)';
+  return paymentLabel(raw);
+}
+
+/** Looks the order up in Shiprocket through /api/track-order. */
+async function fromShiprocket(orderId: string): Promise<OrderDetails | null> {
+  try {
+    const res = await fetch('/api/track-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order_id: orderId }),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const product = asRecord(data.product);
+    const contact = asRecord(data.contact);
+    return {
+      orderId: asString(data.orderId) || orderId,
+      orderDate: asString(data.orderDate) && data.orderDate !== '—' ? data.orderDate : formatDate(new Date().toISOString()),
+      totalPaid: asString(data.totalPaid),
+      paymentStatus: asString(data.paymentStatus) ? readablePayment(asString(data.paymentStatus)) : '',
+      items: product
+        ? [{
+            name: asString(product.name) || '300ml Tea – Adrak & Elaichi',
+            sachets: asString(product.sachets) || '(10 Sachets)',
+            price: asString(product.price) || `Rs. ${TEA_UNIT_PRICE}`,
+            quantity: asNumber(product.quantity) ?? 1,
+            image: asString(product.image) || '/product/box-hero.webp',
+            invoiceUrl: asString(product.invoiceUrl),
+          }]
+        : [],
+      deliveryAddress: asString(data.deliveryAddress),
+      contact: {
+        name: asString(contact?.name) || '—',
+        mobile: asString(contact?.mobile) || '—',
+        email: asString(contact?.email) || '—',
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Falls back to the copy of the order our Shiprocket webhook saved in Supabase. */
+async function fromOurDatabase(orderId: string): Promise<OrderDetails | null> {
+  try {
+    const res = await fetch(`/api/order/${encodeURIComponent(orderId)}`);
+    if (!res.ok) return null;
+    const stored: StoredOrder = await res.json();
+    const total = asNumber(stored.total_amount);
+    return {
+      orderId: stored.order_id,
+      orderDate: formatDate(stored.created_at || new Date().toISOString()),
+      totalPaid: total !== null ? `Rs. ${total}` : '',
+      paymentStatus: stored.payment_type ? readablePayment(stored.payment_type) : '',
+      items: parseItems(stored.cart_data, total),
+      deliveryAddress: formatAddress(stored.cart_data),
+      contact: {
+        name: contactName(stored.cart_data),
+        mobile: stored.customer_phone || '—',
+        email: stored.customer_email || '—',
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
 export default function OrderConfirmationContent() {
   const searchParams = useSearchParams();
+  const { clearCart } = useCart();
   const queryOrderId =
-    searchParams.get('order_id') ||
-    searchParams.get('orderId') ||
-    searchParams.get('awb') ||
-    '';
+    ORDER_ID_PARAMS.map((name) => (searchParams.get(name) || '').trim()).find(Boolean) || '';
+
+  // Shiprocket only sends shoppers here after an order is placed, so the cart is done with.
+  useEffect(() => {
+    clearCart();
+  }, [clearCart]);
   const queryPayment = searchParams.get('payment_type') || searchParams.get('paymentType') || '';
   const queryAmount =
     searchParams.get('total_amount_payable') ||
@@ -144,35 +236,35 @@ export default function OrderConfirmationContent() {
   const queryPhone = searchParams.get('phone') || '';
   const queryEmail = searchParams.get('email') || '';
 
-  const [stored, setStored] = useState<StoredOrder | null>(null);
+  const [details, setDetails] = useState<OrderDetails | null>(null);
 
+  // Shiprocket's own order record first (always there once checkout completes),
+  // then the copy our webhook saved, if any.
   useEffect(() => {
     if (!queryOrderId) return;
     let cancelled = false;
-    fetch(`/api/order/${encodeURIComponent(queryOrderId)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!cancelled && data && !data.error) setStored(data);
-      })
-      .catch(() => undefined);
+    (async () => {
+      const found = (await fromShiprocket(queryOrderId)) || (await fromOurDatabase(queryOrderId));
+      if (!cancelled && found) setDetails(found);
+    })();
     return () => {
       cancelled = true;
     };
   }, [queryOrderId]);
 
-  const orderId = stored?.order_id || queryOrderId || '—';
-  const orderDate = formatDate(stored?.created_at || new Date().toISOString());
-  const totalPaid = `Rs. ${asNumber(stored?.total_amount) ?? asNumber(queryAmount) ?? TEA_UNIT_PRICE}`;
-  const paymentStatus = paymentLabel(stored?.payment_type || queryPayment || queryStatus);
-  const items = useMemo(
-    () => parseItems(stored?.cart_data, asNumber(stored?.total_amount) ?? asNumber(queryAmount)),
-    [stored, queryAmount]
-  );
-  const deliveryAddress = formatAddress(stored?.cart_data);
-  const phone = stored?.customer_phone || queryPhone || '—';
-  const email = stored?.customer_email || queryEmail || '—';
-  const name = contactName(stored?.cart_data);
-  const trackHref = orderId && orderId !== '—'
+  // Only show what we actually know: no made-up order number, amount or status.
+  const orderId = details?.orderId || queryOrderId;
+  const orderDate = details?.orderDate || formatDate(new Date().toISOString());
+  const queryTotal = asNumber(queryAmount);
+  const totalPaid = details?.totalPaid || (queryTotal !== null ? `Rs. ${queryTotal}` : null);
+  const rawPayment = queryPayment || queryStatus;
+  const paymentStatus = details?.paymentStatus || (rawPayment ? paymentLabel(rawPayment) : null);
+  const items = details?.items ?? [];
+  const deliveryAddress = details?.deliveryAddress || '';
+  const name = details?.contact.name || '—';
+  const phone = details?.contact.mobile || queryPhone || '—';
+  const email = details?.contact.email || queryEmail || '—';
+  const trackHref = orderId
     ? `/track-order?order_id=${encodeURIComponent(orderId)}`
     : '/track-order';
 
@@ -189,25 +281,40 @@ export default function OrderConfirmationContent() {
       </section>
 
       <section className="tr-body oc-body">
+        {!orderId && (
+          <p className="oc-note">
+            Your order ID and tracking updates are sent to the mobile number and email you entered at
+            checkout. Keep that order ID handy to track your order.
+          </p>
+        )}
+
         <div className="tr-summary">
-          <div>
-            <span>Order Id</span>
-            <strong>#{String(orderId).replace(/^#/, '')}</strong>
-          </div>
+          {orderId && (
+            <div>
+              <span>Order Id</span>
+              <strong>#{String(orderId).replace(/^#/, '')}</strong>
+            </div>
+          )}
           <div>
             <span>Order Date</span>
             <strong>{orderDate}</strong>
           </div>
-          <div>
-            <span>Total Paid</span>
-            <strong>{totalPaid}</strong>
-          </div>
-          <div>
-            <span>Payment Status</span>
-            <strong>{paymentStatus}</strong>
-          </div>
+          {totalPaid && (
+            <div>
+              <span>Order Total</span>
+              <strong>{totalPaid}</strong>
+            </div>
+          )}
+          {paymentStatus && (
+            <div>
+              <span>Payment</span>
+              <strong>{paymentStatus}</strong>
+            </div>
+          )}
         </div>
 
+        {details && (
+        <>
         <h2 className="tr-heading">Order Summary</h2>
         {items.map((item, index) => (
           <div className="tr-product" key={`${item.name}-${index}`}>
@@ -256,6 +363,8 @@ export default function OrderConfirmationContent() {
             <p>Email : {email}</p>
           </article>
         </div>
+        </>
+        )}
 
         <div className="oc-actions">
           <Link href={trackHref} className="hp-btn">

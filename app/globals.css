@@ -2515,6 +2515,15 @@ img {
   color: rgba(255, 255, 255, 0.95);
 }
 .oc-body { padding-top: 32px; }
+.oc-note {
+  margin: 0 0 20px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: #fff4e8;
+  color: rgba(0,0,0,.75);
+  font-size: 15px;
+  line-height: 1.5;
+}
 .oc-actions {
   display: flex;
   gap: 16px;
