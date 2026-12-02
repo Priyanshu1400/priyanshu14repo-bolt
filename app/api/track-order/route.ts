@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createHmac } from 'crypto';
 import { TEA_UNIT_PRICE } from '@/lib/pricing';
+import { supabaseService } from '@/lib/adminAuth';
 
 const AWB_RE = /^[a-zA-Z0-9_-]{1,100}$/;
 
@@ -357,10 +358,27 @@ async function fetchFastrrDetails(id: string): Promise<{ status: number; payload
   return { status: lastStatus, payload: lastPayload, ok: false };
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Orders found by mobile number are opened with `ref` (the row id in our
+ * `orders` table) rather than the order ID. Anyone can type someone else's
+ * number, so those lookups never reveal the full order ID, address or contact.
+ */
+async function orderIdForRef(ref: string): Promise<string | null> {
+  const { data } = await supabaseService().from('orders').select('order_id').eq('id', ref).maybeSingle();
+  return data?.order_id ?? null;
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const awb = asString(body.awb || body.order_id);
+    const ref = asString(body.ref);
+    const masked = Boolean(ref);
+    if (masked && !UUID_RE.test(ref)) {
+      return NextResponse.json({ error: 'Please search again with your mobile number.', retryable: false }, { status: 400 });
+    }
+    const awb = masked ? (await orderIdForRef(ref)) ?? '' : asString(body.awb || body.order_id);
 
     if (!awb || !AWB_RE.test(awb)) {
       return NextResponse.json(
@@ -428,7 +446,7 @@ export async function POST(req: NextRequest) {
     const lowerStatus = status.toLowerCase();
     const cancelled = lowerStatus.includes('cancel') || lowerStatus.includes('fail') || lowerStatus.includes('rto');
 
-    return NextResponse.json({
+    const result = {
       awb: asString(pick(order, ['awb', 'awb_code']) || shipmentTrack?.awb_code) || awb,
       headline: cancelled
         ? 'We could not complete this shipment'
@@ -460,6 +478,18 @@ export async function POST(req: NextRequest) {
         mobile: asString(pick(asRecord(customer) || order, ['phone', 'mobile', 'customer_phone'])) || '—',
         email: asString(pick(asRecord(customer) || order, ['email', 'customer_email'])) || '—',
       },
+    };
+
+    if (!masked) return NextResponse.json(result);
+
+    // Opened from a mobile-number search: status, timeline and amounts only.
+    return NextResponse.json({
+      ...result,
+      masked: true,
+      awb: '',
+      orderId: `…${result.orderId.slice(-6)}`,
+      deliveryAddress: '',
+      contact: { name: '', mobile: '', email: '' },
     });
   } catch (err) {
     console.error('[track-order]', err);

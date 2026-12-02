@@ -26,6 +26,24 @@ interface TrackResult {
   };
   deliveryAddress: string;
   contact: { name: string; mobile: string; email: string };
+  /** Opened from a mobile-number search: no full order ID, address or contact. */
+  masked?: boolean;
+}
+
+/** One row of a mobile-number search. */
+interface PhoneOrder {
+  ref: string;
+  orderIdTail: string;
+  date: string;
+  total: string;
+  payment: string;
+}
+
+/** A 10-digit Indian mobile number, optionally with +91 / 0 in front and spaces or dashes. */
+function asMobile(input: string): string | null {
+  const compact = input.replace(/[\s-]/g, '');
+  if (!/^(\+?91|0)?[6-9]\d{9}$/.test(compact)) return null;
+  return compact.slice(-10);
 }
 
 export default function TrackOrderPage() {
@@ -42,6 +60,7 @@ function TrackOrderContent() {
   const [orderId, setOrderId] = useState(prefill);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<TrackResult | null>(null);
+  const [phoneOrders, setPhoneOrders] = useState<PhoneOrder[] | null>(null);
   const [error, setError] = useState('');
   const [retryable, setRetryable] = useState(false);
 
@@ -49,37 +68,91 @@ function TrackOrderContent() {
     if (prefill) setOrderId(prefill);
   }, [prefill]);
 
-  const handleTrack = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!orderId.trim()) return;
+  const fail = (message: string, canRetry: boolean) => {
+    setError(message);
+    setRetryable(canRetry);
+  };
+
+  /** Opens one order: by order ID / AWB, or by `ref` from a mobile-number search. */
+  const openOrder = async (lookup: { order_id: string } | { ref: string }) => {
     setLoading(true);
-    setResult(null);
     setError('');
     setRetryable(false);
     try {
+      const body = 'ref' in lookup ? lookup : { awb: lookup.order_id, order_id: lookup.order_id };
       const res = await fetch('/api/track-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ awb: orderId.trim(), order_id: orderId.trim() }),
+        body: JSON.stringify(body),
       });
       const data = await res.json();
       if (!res.ok || data.error) {
-        setError(
+        fail(
           data.error ||
             (res.status >= 500
               ? 'Tracking is temporarily unavailable. Please try again in a moment.'
-              : 'We could not find a shipment for that Order ID / AWB number.')
+              : 'We could not find a shipment for that Order ID / AWB number.'),
+          Boolean(data.retryable) || res.status >= 500,
         );
-        setRetryable(Boolean(data.retryable) || res.status >= 500);
       } else {
         setResult(data);
       }
     } catch {
-      setError('Tracking is temporarily unavailable. Please try again in a moment.');
-      setRetryable(true);
+      fail('Tracking is temporarily unavailable. Please try again in a moment.', true);
     } finally {
       setLoading(false);
     }
+  };
+
+  /** Lists every order placed with this mobile number, newest first. */
+  const searchByPhone = async (phone: string) => {
+    setLoading(true);
+    setError('');
+    setRetryable(false);
+    try {
+      const res = await fetch('/api/track-by-phone', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        fail(data.error || 'Tracking is temporarily unavailable. Please try again in a moment.', res.status >= 500);
+        return;
+      }
+      const orders: PhoneOrder[] = data.orders || [];
+      if (orders.length === 0) {
+        fail(
+          'We could not find any orders for this mobile number. Please use the order ID from your confirmation SMS or email.',
+          false,
+        );
+      } else if (orders.length === 1) {
+        await openOrder({ ref: orders[0].ref });
+      } else {
+        setPhoneOrders(orders);
+      }
+    } catch {
+      fail('Tracking is temporarily unavailable. Please try again in a moment.', true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleTrack = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const input = orderId.trim();
+    if (!input) return;
+    setResult(null);
+    setPhoneOrders(null);
+    const phone = asMobile(input);
+    if (phone) await searchByPhone(phone);
+    else await openOrder({ order_id: input });
+  };
+
+  const startOver = () => {
+    setResult(null);
+    setPhoneOrders(null);
+    setError('');
   };
 
   if (result) {
@@ -151,7 +224,7 @@ function TrackOrderContent() {
                   <h3>{result.product.name}</h3>
                   <p>{result.product.sachets}</p>
                 </div>
-                {result.product.invoiceUrl ? (
+                {result.product.invoiceUrl && !result.masked ? (
                   <a className="tr-invoice" href={result.product.invoiceUrl} target="_blank" rel="noreferrer">
                     <FileText size={18} />
                     View Invoice
@@ -170,23 +243,41 @@ function TrackOrderContent() {
             </div>
           </div>
 
-          <div className="tr-details">
-            <article>
-              <h3>
-                <MapPin size={22} />
-                Delivery Details
-              </h3>
-              <p>{result.deliveryAddress}</p>
-            </article>
-            <article>
-              <h3>
-                <Phone size={20} />
-                Contact Details
-              </h3>
-              <p>Name : {result.contact.name}</p>
-              <p>Mobile : {result.contact.mobile}</p>
-              <p>Email : {result.contact.email}</p>
-            </article>
+          {result.masked ? (
+            <p className="tr-private">
+              For your privacy, the delivery address and contact details aren&apos;t shown when you search by mobile
+              number. To see them, track with the order ID from your confirmation SMS or email.
+            </p>
+          ) : (
+            <div className="tr-details">
+              <article>
+                <h3>
+                  <MapPin size={22} />
+                  Delivery Details
+                </h3>
+                <p>{result.deliveryAddress}</p>
+              </article>
+              <article>
+                <h3>
+                  <Phone size={20} />
+                  Contact Details
+                </h3>
+                <p>Name : {result.contact.name}</p>
+                <p>Mobile : {result.contact.mobile}</p>
+                <p>Email : {result.contact.email}</p>
+              </article>
+            </div>
+          )}
+
+          <div className="tr-again">
+            {phoneOrders && phoneOrders.length > 1 && (
+              <button type="button" className="hp-btn hp-btn--ghost" onClick={() => setResult(null)}>
+                Back to your orders
+              </button>
+            )}
+            <button type="button" className="hp-btn hp-btn--ghost" onClick={startOver}>
+              Track another order
+            </button>
           </div>
 
           <p className="tr-help">
@@ -207,15 +298,15 @@ function TrackOrderContent() {
         </h1>
 
         <form className="tr-card" onSubmit={handleTrack}>
-          <p>Enter your order ID to check delivery status</p>
+          <p>Enter your order ID, or the mobile number you ordered with</p>
           <div className="tr-card__row">
             <label className="sr-only" htmlFor="track-awb">
-              Enter Order ID
+              Order ID or mobile number
             </label>
             <input
               id="track-awb"
               type="text"
-              placeholder="Enter Order ID*"
+              placeholder="Order ID or 10-digit mobile number*"
               value={orderId}
               onChange={(e) => setOrderId(e.target.value)}
               required
@@ -233,6 +324,30 @@ function TrackOrderContent() {
                   Retry
                 </button>
               )}
+            </div>
+          )}
+
+          {phoneOrders && phoneOrders.length > 1 && (
+            <div className="tr-orders">
+              <p className="tr-orders__title">
+                {phoneOrders.length} orders with this number — pick one to track:
+              </p>
+              <ul>
+                {phoneOrders.map((order) => (
+                  <li key={order.ref}>
+                    <button type="button" onClick={() => openOrder({ ref: order.ref })} disabled={loading}>
+                      <span className="tr-orders__main">
+                        <strong>{order.date || 'Order'}</strong>
+                        <span>Order …{order.orderIdTail}</span>
+                      </span>
+                      <span className="tr-orders__side">
+                        {order.total && <strong>{order.total}</strong>}
+                        {order.payment && <span>{order.payment}</span>}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
         </form>
