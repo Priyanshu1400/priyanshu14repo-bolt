@@ -7,14 +7,14 @@ import ClientLayout from '@/components/ClientLayout';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://300mltea.com'),
-  title: '300ml Tea - Wahi wali chai. Kahin bhi.',
+  title: '300ml Tea - Wahi ghar wali chai. Kahin bhi.',
   description: '300ml Tea - Pre-measured raw chai blend. Maa ki chai ka magic, ab kahin bhi.',
   // Icons come from app/favicon.ico, app/icon.png (192px, a multiple of 48 as Google wants) and app/apple-icon.png.
   openGraph: {
     type: 'website',
     siteName: '300ml Tea',
     url: 'https://300mltea.com',
-    title: '300ml Tea - Wahi wali chai. Kahin bhi.',
+    title: '300ml Tea - Wahi ghar wali chai. Kahin bhi.',
     description: '300ml Tea - Pre-measured raw chai blend. Maa ki chai ka magic, ab kahin bhi.',
     images: [
       { url: 'https://300mltea.com/og.png' },
