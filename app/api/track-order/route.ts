@@ -115,41 +115,23 @@ function istParts(date: Date) {
   };
 }
 
-/** First value anywhere in `source` (searching nested objects) whose key passes `test`. */
-function findDeep(source: unknown, test: (key: string, value: unknown) => boolean, depth = 0): unknown {
-  const rec = asRecord(source);
-  if (!rec || depth > 4) return undefined;
-  for (const [key, value] of Object.entries(rec)) {
-    if (value !== null && value !== undefined && value !== '' && test(key, value)) return value;
-  }
-  for (const value of Object.values(rec)) {
-    const found = findDeep(value, test, depth + 1);
-    if (found !== undefined) return found;
-  }
-  return undefined;
-}
-
-/** TEMPORARY diagnostic: path, raw value and India time of every date-like field. */
-function listDateFields(source: unknown, path = '', depth = 0, out: { path: string; raw: string; ist: string }[] = []) {
-  const rec = asRecord(source);
-  if (!rec || depth > 5) return out;
-  for (const [key, value] of Object.entries(rec)) {
-    const here = path ? `${path}.${key}` : key;
-    if (asRecord(value) || Array.isArray(value)) {
-      const items = Array.isArray(value) ? value.slice(0, 3) : [value];
-      items.forEach((item, i) => listDateFields(item, Array.isArray(value) ? `${here}[${i}]` : here, depth + 1, out));
-    } else if (/(date|time|_at$|_on$|created|placed|updated|edd)/i.test(key) && toDate(value)) {
-      out.push({ path: here, raw: asString(value), ist: formatDate(value, true) });
-    }
-  }
-  return out;
-}
-
+/**
+ * When the order was placed. Shiprocket's details API has no reliable order
+ * timestamp: `order_created_date` comes back as the time of the request itself.
+ * The first payment's `created_at` is when checkout completed (prepaid, or the
+ * advance on partial COD), so that wins; the other keys cover replies that do
+ * carry an order time.
+ */
 function orderCreatedAt(order: Json): unknown {
+  const payments = Array.isArray(order.payments) ? order.payments : [];
+  const firstPayment = payments
+    .map((payment) => toDate(asRecord(payment)?.created_at))
+    .filter((date): date is Date => date !== null)
+    .sort((a, b) => a.getTime() - b.getTime())[0];
+  if (firstPayment) return firstPayment.toISOString();
   return (
-    pick(order, ['order_created_at', 'order_placed_at', 'order_date', 'order_date_time', 'placed_at', 'placed_on', 'created_at', 'createdAt', 'created_on']) ||
-    asRecord(order.order)?.created_at ||
-    findDeep(order, (key, value) => /(created|placed|order).*(at|date|time|on)$/i.test(key) && toDate(value) !== null)
+    pick(order, ['order_placed_at', 'placed_at', 'placed_on', 'created_at', 'createdAt', 'created_on']) ||
+    asRecord(order.order)?.created_at
   );
 }
 
@@ -478,9 +460,6 @@ export async function POST(req: NextRequest) {
         mobile: asString(pick(asRecord(customer) || order, ['phone', 'mobile', 'customer_phone'])) || '—',
         email: asString(pick(asRecord(customer) || order, ['email', 'customer_email'])) || '—',
       },
-      // TEMPORARY diagnostic: every date-like field in Shiprocket's reply (path + value only,
-      // no personal data), to find which one is the order-placed time. Remove after use.
-      ...(body.debugDates === true ? { _dateFields: listDateFields(order) } : {}),
     });
   } catch (err) {
     console.error('[track-order]', err);
