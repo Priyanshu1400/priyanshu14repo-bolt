@@ -71,6 +71,7 @@ function unwrapOrder(payload: unknown): Json | null {
 /**
  * Shiprocket sends dates as ISO strings, "YYYY-MM-DD HH:mm:ss", or Unix
  * timestamps (seconds or milliseconds, sometimes as strings). Null if none of those.
+ * Times with no zone are Indian local time; the server itself runs on UTC.
  */
 function toDate(value: unknown): Date | null {
   const raw = asString(value);
@@ -79,11 +80,39 @@ function toDate(value: unknown): Date | null {
   if (/^\d{9,13}$/.test(raw)) {
     const n = Number(raw);
     date = new Date(raw.length <= 10 ? n * 1000 : n);
+  } else if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    date = new Date(`${raw}T00:00:00+05:30`);
   } else {
-    date = new Date(raw.includes('T') || raw.includes('-') ? raw : raw.replace(' ', 'T'));
+    const iso = raw.replace(' ', 'T');
+    const hasZone = /(Z|[+-]\d{2}:?\d{2})$/i.test(iso);
+    date = new Date(/^\d{4}-\d{2}-\d{2}T/.test(iso) && !hasZone ? `${iso}+05:30` : raw);
   }
   const year = date.getFullYear();
   return Number.isNaN(date.getTime()) || year < 2020 || year > 2100 ? null : date;
+}
+
+/** Day, month, year, hour and minute of `date` as shown on a clock in India. */
+function istParts(date: Date) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    })
+      .formatToParts(date)
+      .map((part) => [part.type, part.value]),
+  );
+  return {
+    day: parts.day,
+    month: parts.month,
+    year: parts.year,
+    time: `${parts.hour}:${parts.minute}${String(parts.dayPeriod || '').toUpperCase()}`,
+    midnight: parts.hour === '12' && parts.minute === '00' && /am/i.test(parts.dayPeriod || ''),
+  };
 }
 
 /** First value anywhere in `source` (searching nested objects) whose key passes `test`. */
@@ -102,7 +131,7 @@ function findDeep(source: unknown, test: (key: string, value: unknown) => boolea
 
 function orderCreatedAt(order: Json): unknown {
   return (
-    pick(order, ['created_at', 'order_date', 'placed_at', 'createdAt', 'order_created_at', 'created_on', 'placed_on', 'order_date_time']) ||
+    pick(order, ['order_created_at', 'order_placed_at', 'order_date', 'order_date_time', 'placed_at', 'placed_on', 'created_at', 'createdAt', 'created_on']) ||
     asRecord(order.order)?.created_at ||
     findDeep(order, (key, value) => /(created|placed|order).*(at|date|time|on)$/i.test(key) && toDate(value) !== null)
   );
@@ -141,29 +170,16 @@ function formatDate(value: unknown, withTime = false): string {
   if (!raw) return '';
   const date = toDate(value);
   if (!date) return raw;
-  const day = date.getDate();
-  const month = date.toLocaleString('en-IN', { month: 'long' });
-  const year = date.getFullYear();
-  if (!withTime) return `${day} ${month}, ${year}`;
-  const time = date
-    .toLocaleString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true })
-    .replace(/\s/g, '')
-    .replace(/am/i, 'AM')
-    .replace(/pm/i, 'PM');
-  return `${day} ${month}, ${time}`;
+  const { day, month, year, time } = istParts(date);
+  return withTime ? `${day} ${month}, ${time}` : `${day} ${month}, ${year}`;
 }
 
 function formatTimeOnly(value: unknown): string {
   const date = toDate(value);
   if (!date) return '';
+  const { time, midnight } = istParts(date);
   // A bare date (no time) parses as midnight; "by 12:00AM" would be misleading.
-  if (date.getHours() === 0 && date.getMinutes() === 0) return '';
-  return date
-    .toLocaleString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true })
-    .replace(/\s/g, '')
-    .toUpperCase()
-    .replace('AM', 'AM')
-    .replace('PM', 'PM');
+  return midnight ? '' : time;
 }
 
 function mapCurrentStep(status: string): number {
