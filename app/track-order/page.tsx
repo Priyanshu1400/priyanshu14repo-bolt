@@ -125,7 +125,7 @@ function TrackOrderContent() {
         <section className="tr-body">
           <h2 className="tr-heading">Order Summary</h2>
           <div className="tr-summary">
-            <div>
+            <div className="tr-summary__id">
               <span>Order Id</span>
               <strong>#{result.orderId.replace(/^#/, '')}</strong>
             </div>

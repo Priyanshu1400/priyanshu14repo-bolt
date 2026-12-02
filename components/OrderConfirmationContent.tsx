@@ -258,7 +258,7 @@ export default function OrderConfirmationContent() {
   const queryTotal = asNumber(queryAmount);
   const totalPaid = details?.totalPaid || (queryTotal !== null ? `Rs. ${queryTotal}` : null);
   const rawPayment = queryPayment || queryStatus;
-  const paymentStatus = details?.paymentStatus || (rawPayment ? paymentLabel(rawPayment) : null);
+  const paymentStatus = details?.paymentStatus || (rawPayment ? readablePayment(rawPayment) : null);
   const items = details?.items ?? [];
   const deliveryAddress = details?.deliveryAddress || '';
   const name = details?.contact.name || '—';
@@ -290,7 +290,7 @@ export default function OrderConfirmationContent() {
 
         <div className="tr-summary">
           {orderId && (
-            <div>
+            <div className="tr-summary__id">
               <span>Order Id</span>
               <strong>#{String(orderId).replace(/^#/, '')}</strong>
             </div>
