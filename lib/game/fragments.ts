@@ -67,7 +67,7 @@ export const FRAGMENTS: NostalgiaFragment[] = [
     kind: 'reference',
     title: 'Wednesday, 7:30 PM',
     era: '90s reference',
-    body: 'Chitrahaar started and the whole building went quiet. Chai had to be poured before the titles, or you missed the first song arguing about who forgot the jaggery.',
+    body: 'Chitrahaar started and the whole building went quiet. Chai had to be poured before the titles, or you missed the first song arguing about who forgot the sugar.',
     requirement: { streak: 2 },
     teaser: 'Two days in a row unlocks a Wednesday evening.',
   },

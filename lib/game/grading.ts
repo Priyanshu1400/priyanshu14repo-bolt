@@ -2,14 +2,14 @@ import { INGREDIENT_BY_ID, INGREDIENTS, RITUAL_TOTAL } from './scenarios';
 import { IngredientId, PourRecord, RoundTarget } from './types';
 
 /**
- * How much each ingredient moves the final verdict. Tea and jaggery carry the most
+ * How much each ingredient moves the final verdict. Tea and sugar carry the most
  * flavour per unit, so a sloppy sachet costs more than a sloppy splash of water.
  */
 const WEIGHTS: Record<IngredientId, number> = {
   water: 0.22,
   milk: 0.26,
   tea: 0.32,
-  jaggery: 0.2,
+  sugar: 0.2,
 };
 
 /** Error, in tolerances, at which an ingredient scores nothing at all. */

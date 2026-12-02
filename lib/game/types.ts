@@ -1,4 +1,4 @@
-export type IngredientId = 'water' | 'milk' | 'tea' | 'jaggery';
+export type IngredientId = 'water' | 'milk' | 'tea' | 'sugar';
 
 export type PourSoundKind = 'water' | 'milk' | 'grain' | 'sugar';
 

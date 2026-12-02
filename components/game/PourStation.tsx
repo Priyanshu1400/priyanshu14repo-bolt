@@ -95,6 +95,7 @@ const VesselArt: React.FC<{ ingredient: IngredientDef }> = ({ ingredient }) => {
     );
   }
 
+  // Sugar: cheeni ka dabba with a heap of white crystals at the mouth
   return (
     <svg viewBox="0 0 120 120" className="w-full h-full overflow-visible">
       <path
@@ -105,8 +106,13 @@ const VesselArt: React.FC<{ ingredient: IngredientDef }> = ({ ingredient }) => {
         strokeLinejoin="round"
       />
       <path d="M28 48 C44 42, 76 42, 92 48 C76 54, 44 54, 28 48 Z" fill="#e8d2ae" stroke={ink} strokeWidth="2.5" />
-      <circle cx="52" cy="72" r="4" fill="#a5651f" opacity="0.7" />
-      <circle cx="68" cy="82" r="3" fill="#a5651f" opacity="0.6" />
+      <path d="M36 48 C44 36, 76 36, 84 48 C72 52, 48 52, 36 48 Z" fill="#fbfaf6" stroke={ink} strokeWidth="2" strokeLinejoin="round" />
+      <rect x="50" y="41" width="3" height="3" fill="#d8d2c6" transform="rotate(20 51.5 42.5)" />
+      <rect x="62" y="39" width="3" height="3" fill="#d8d2c6" transform="rotate(-15 63.5 40.5)" />
+      <rect x="70" y="44" width="2.5" height="2.5" fill="#d8d2c6" transform="rotate(30 71 45)" />
+      <rect x="44" y="45" width="2.5" height="2.5" fill="#d8d2c6" transform="rotate(-25 45 46)" />
+      <rect x="57" y="86" width="5" height="5" fill="#fbfaf6" stroke={ink} strokeWidth="1.2" transform="rotate(15 59.5 88.5)" />
+      <rect x="66" y="74" width="4" height="4" fill="#fbfaf6" stroke={ink} strokeWidth="1.2" transform="rotate(-20 68 76)" />
     </svg>
   );
 };
