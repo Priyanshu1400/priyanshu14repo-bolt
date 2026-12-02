@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import FAQSection from '@/components/FAQSection';
 import { useCart, TEA_PRODUCT } from '@/components/CartContext';
+import { RateProductSection, RatingSummaryInline, useProductRating } from '@/components/ProductRating';
 
 const GALLERY = [
   '/product/box-hero.webp',
@@ -23,20 +24,13 @@ const FEATURES = [
   { icon: '/figma-shop/icon-pack.svg', label: '10 Sachets in one pack' },
 ];
 
-const REVIEWS = [
-  { name: 'Full name', stars: 4, quote: 'Review description...' },
-  { name: 'Full name', stars: 4, quote: 'Review description...' },
-  { name: 'Full name', stars: 4, quote: 'Review description...' },
-  { name: 'Full name', stars: 4, quote: 'Review description...' },
-];
-
 export default function ProductPage() {
   const { addItem, updateQuantity, items, openDrawer } = useCart();
   const cartQty = items.find((item) => item.id === TEA_PRODUCT.id)?.quantity ?? 0;
   const [draftQty, setDraftQty] = useState(1);
   const [added, setAdded] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState(0);
-  const [reviewIndex, setReviewIndex] = useState(0);
+  const rating = useProductRating(TEA_PRODUCT.id);
 
   useEffect(() => {
     setDraftQty(cartQty > 0 ? cartQty : 1);
@@ -55,8 +49,6 @@ export default function ProductPage() {
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
   };
-
-  const visibleReviews = [0, 1, 2, 3].map((offset) => REVIEWS[(reviewIndex + offset) % REVIEWS.length]);
 
   return (
     <div className="sp">
@@ -109,20 +101,7 @@ export default function ProductPage() {
         <div className="sp-info">
           <p className="sp-info__eyebrow">Premium Raw Chai Blend</p>
           <h1 className="sp-info__title">300ml Tea — Adrak &amp; Elaichi</h1>
-          <div className="sp-info__rating">
-            <span className="sp-info__stars">
-              {[0, 1, 2, 3, 4].map((star) => (
-                <img
-                  key={star}
-                  src={star < 4 ? '/figma-shop/star-on.svg' : '/figma-shop/star-off.svg'}
-                  alt=""
-                  width={18}
-                  height={18}
-                />
-              ))}
-            </span>
-            <span>4 ( 6  Reviews )</span>
-          </div>
+          <RatingSummaryInline rating={rating} />
           <p className="sp-info__desc">
             Pre-measured raw chai blend with tea powder, sugar, and our signature Adrak &amp; Elaichi masala. NOT instant — just pour 300ml milk, add sachet, stir for 5 minutes 30 seconds, strain, and enjoy maa ke hath ki chai. 10 Sachets included in this pack.
           </p>
@@ -184,9 +163,8 @@ export default function ProductPage() {
         <h2 className="hp-heading">Watch How to Brew</h2>
         <div className="hp-brew__frame">
           <img src="/figma-shop/brew-export.png" alt="A cup of chai and a biscuit" />
-          <span className="sp-play" aria-hidden="true">
-            <img src="/figma-shop/play-bg.svg" alt="" className="sp-play__bg" />
-            <img src="/figma-shop/play-fill.svg" alt="" className="sp-play__icon" />
+          <span className="hp-brew__play" aria-hidden="true">
+            <svg viewBox="0 0 12 14"><path d="M0 0v14l12-7z" /></svg>
           </span>
         </div>
         <p>See how easy it is to make the perfect cup of chai with 300ml Tea.</p>
@@ -196,57 +174,7 @@ export default function ProductPage() {
         <img src="/figma-shop/banner-export.png" alt="Precision crafted chai — fresh, not leftover, perfect for two" />
       </section>
 
-      <section className="sp-reviews">
-        <h2 className="hp-heading">What People Say About Us</h2>
-        <div className="sp-reviews__band">
-          <button
-            type="button"
-            className="hp-reviews__nav"
-            aria-label="Previous review"
-            onClick={() => setReviewIndex((value) => (value + REVIEWS.length - 1) % REVIEWS.length)}
-          >
-            <img src="/figma-home/arrow-circle.svg" alt="" />
-          </button>
-          <div className="sp-reviews__grid">
-            {visibleReviews.map((review, index) => (
-              <article className="sp-review" key={`${review.name}-${reviewIndex}-${index}`}>
-                <img src="/figma-shop/review.jpg" alt="" className="sp-review__photo" />
-                <div className="sp-review__fade" />
-                <span className="sp-play sp-play--sm" aria-hidden="true">
-                  <img src="/figma-shop/play-bg.svg" alt="" className="sp-play__bg" />
-                  <img src="/figma-shop/play-fill.svg" alt="" className="sp-play__icon" />
-                </span>
-                <div className="sp-review__meta">
-                  <img src="/figma-shop/avatar.svg" alt="" width={50} height={50} />
-                  <div>
-                    <div className="sp-review__stars">
-                      {Array.from({ length: 5 }).map((_, star) => (
-                        <img
-                          key={star}
-                          src={star < review.stars ? '/figma-shop/review-star.svg' : '/figma-shop/review-star-off.svg'}
-                          alt=""
-                          width={24}
-                          height={24}
-                        />
-                      ))}
-                    </div>
-                    <strong>{review.name}</strong>
-                    <p>{review.quote}</p>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-          <button
-            type="button"
-            className="hp-reviews__nav hp-reviews__nav--next"
-            aria-label="Next review"
-            onClick={() => setReviewIndex((value) => (value + 1) % REVIEWS.length)}
-          >
-            <img src="/figma-home/arrow-circle.svg" alt="" />
-          </button>
-        </div>
-      </section>
+      <RateProductSection rating={rating} productName="300ml Tea" />
 
       <section className="hp-faq sp-faq" id="faq">
         <div className="hp-faq__inner">

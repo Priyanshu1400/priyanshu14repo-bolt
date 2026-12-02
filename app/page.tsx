@@ -7,6 +7,7 @@ import FAQSection from '@/components/FAQSection';
 import GameWelcomeModal from '@/components/game/GameWelcomeModal';
 import { useCart, TEA_PRODUCT } from '@/components/CartContext';
 import { useToast } from '@/components/ToastContext';
+import { RateProductSection, useProductRating } from '@/components/ProductRating';
 
 const FEATURES = ['Zero Guesswork', 'Same Taste Every Time', 'One Sachet. Two Cups.'];
 
@@ -16,12 +17,6 @@ const SCIENCE = [
   'Pre-measured sugar hits the sweet spot neither too much nor too little.',
   'Authentic Adrak & Elaichi masala for deep, real flavour in every sip.',
   'Total brew time of 5 minutes 30 seconds is optimal for full flavour extraction and rich colour and aroma.',
-];
-
-const REVIEWS = [
-  { name: 'John D.', stars: 4, quote: `"I've been consistently impressed with the quality of service provided by this website. They have exceeded my expectations and delivered exceptional results. Highly recommended!"` },
-  { name: 'Ava A.', stars: 3, quote: `"I've been consistently impressed with the quality of service provided by this website. They have exceeded my expectations and delivered exceptional results. Highly recommended!"` },
-  { name: 'James D.', stars: 4, quote: `"I've been consistently impressed with the quality of service provided by this website. They have exceeded my expectations and delivered exceptional results. Highly recommended!"` },
 ];
 
 const INGREDIENTS = ['Premium Tea', 'Natural Sugar', 'Adrak Masala', 'Elaichi Masala'];
@@ -58,7 +53,7 @@ export default function HomePage() {
   const { showToast } = useToast();
   const cartQty = items.find((item) => item.id === TEA_PRODUCT.id)?.quantity ?? 0;
   const [draftQty, setDraftQty] = useState(1);
-  const [reviewIndex, setReviewIndex] = useState(0);
+  const rating = useProductRating(TEA_PRODUCT.id);
   const [muted, setMuted] = useState(true);
   const [badge, setBadge] = useState<{ left: number; top: number; size: number } | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -126,8 +121,6 @@ export default function HomePage() {
     openDrawer();
     showToast('Added to cart!');
   };
-
-  const visibleReviews = [0, 1, 2].map((offset) => REVIEWS[(reviewIndex + offset) % REVIEWS.length]);
 
   return (
     <div className="hp">
@@ -300,35 +293,14 @@ export default function HomePage() {
         <h2 className="hp-heading">Watch How to Brew</h2>
         <div className="hp-brew__frame">
           <img src="/figma-home/brew.jpg" alt="A cup of chai and a biscuit" />
-          <span className="hp-brew__play" aria-hidden="true">▶</span>
+          <span className="hp-brew__play" aria-hidden="true">
+            <svg viewBox="0 0 12 14"><path d="M0 0v14l12-7z" /></svg>
+          </span>
         </div>
         <p>See how easy it is to make the perfect cup of chai with 300ml Tea.</p>
       </section>
 
-      <section className="hp-reviews">
-        <h2 className="hp-heading">What People Say About Us</h2>
-        <div className="hp-reviews__band">
-          <button type="button" className="hp-reviews__nav" aria-label="Previous review" onClick={() => setReviewIndex((value) => (value + REVIEWS.length - 1) % REVIEWS.length)}>
-            <img src="/figma-home/arrow-circle.svg" alt="" />
-          </button>
-          <div className="hp-reviews__grid">
-            {visibleReviews.map((review) => (
-              <article className="hp-review" key={`${review.name}-${reviewIndex}`}>
-                <div className="hp-review__stars">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <img key={i} src={i < review.stars ? '/figma-home/star-empty.svg' : '/figma-home/star-empty.svg'} alt="" width={24} height={24} className={i < review.stars ? 'hp-review__star' : 'hp-review__star hp-review__star--empty'} />
-                  ))}
-                </div>
-                <p>{review.quote}</p>
-                <strong>{review.name}</strong>
-              </article>
-            ))}
-          </div>
-          <button type="button" className="hp-reviews__nav hp-reviews__nav--next" aria-label="Next review" onClick={() => setReviewIndex((value) => (value + 1) % REVIEWS.length)}>
-            <img src="/figma-home/arrow-circle.svg" alt="" />
-          </button>
-        </div>
-      </section>
+      <RateProductSection rating={rating} productName="300ml Tea" />
 
       <section className="hp-cta">
         <div>

@@ -234,23 +234,27 @@ export const ChaiGameArena: React.FC<ChaiGameArenaProps> = ({ onExitGame, onGoTo
 
   return (
     <div className="relative min-h-screen w-full kitchen-paper paper-grain text-[var(--ink)] font-site-body flex flex-col">
-      <header className="relative z-20 flex items-center justify-between gap-3 px-4 sm:px-8 py-4 border-b-2 border-[var(--ink)]/12">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 hand-edge-sm bg-[var(--orange)] text-white font-site-logo font-bold flex items-center justify-center border-2 border-[var(--ink)]">
+      {/* On phones the header must fit 375px with the close button still on screen */}
+      <header className="relative z-20 flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-8 py-3 sm:py-4 border-b-2 border-[var(--ink)]/12">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 hand-edge-sm bg-[var(--orange)] text-white text-xs sm:text-sm font-site-logo font-bold flex items-center justify-center border-2 border-[var(--ink)]">
             300
           </div>
-          <div>
+          <div className="min-w-0">
             <h1 className="text-sm sm:text-base font-site-display leading-tight">
               The Measurement Ritual
             </h1>
-            <p className="text-[11px] font-site-logo uppercase tracking-[0.16em] text-[var(--ink-l)]">
+            <p className="hidden sm:block text-[11px] font-site-logo uppercase tracking-[0.16em] text-[var(--ink-l)]">
               Pour by feel, not by numbers
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <StreakBadge progress={progress} status={status} nudge={nudge} variant="compact" />
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* The full streak card already sits at the top of the round on phones */}
+          <div className="hidden sm:block">
+            <StreakBadge progress={progress} status={status} nudge={nudge} variant="compact" />
+          </div>
 
           <button
             type="button"
@@ -359,10 +363,11 @@ export const ChaiGameArena: React.FC<ChaiGameArenaProps> = ({ onExitGame, onGoTo
                   </p>
                 </div>
 
+                {/* Sticks to the bottom of a phone screen so the start is never below the fold */}
                 <button
                   type="button"
                   onClick={() => dispatch({ type: 'begin' })}
-                  className="mt-7 w-full sm:w-auto px-8 py-4 hand-edge border-2 border-[var(--ink)] bg-[var(--orange)] text-white font-site-display text-lg hover:bg-[var(--orange-dark)] transition-colors"
+                  className="sticky bottom-4 z-10 mt-7 w-full sm:static sm:w-auto px-8 py-4 hand-edge border-2 border-[var(--ink)] bg-[var(--orange)] text-white font-site-display text-lg shadow-[var(--shadow-lg)] sm:shadow-none hover:bg-[var(--orange-dark)] transition-colors"
                 >
                   Light the stove
                 </button>

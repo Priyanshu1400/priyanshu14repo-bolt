@@ -205,9 +205,12 @@ export const PourStation: React.FC<PourStationProps> = ({
 
       <div className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto] gap-4 sm:gap-8 items-end">
         {/* Vessel, falling stream and the pot it lands in — one fixed-geometry stage */}
+        {/* The stage keeps its fixed geometry; .pour-stage sizes its box to the scaled
+            drawing so it can't spill under the measuring glass on narrow phones. */}
         <div className="flex justify-center">
+          <div className="pour-stage">
           <div
-            className="relative origin-bottom scale-[0.82] sm:scale-100"
+            className="pour-stage__inner relative"
             style={{ width: STAGE.width, height: STAGE.height }}
           >
             {/* Patila */}
@@ -274,10 +277,12 @@ export const PourStation: React.FC<PourStationProps> = ({
               </motion.div>
             )}
           </div>
+          </div>
         </div>
 
-        {/* Measuring glass — chalk ticks, this round's target mark, live fill */}
-        <div className="flex flex-col items-center gap-2 shrink-0">
+        {/* Measuring glass — chalk ticks, this round's target mark, live fill.
+            Fixed width on phones so its caption wraps instead of widening the column. */}
+        <div className="flex flex-col items-center gap-2 shrink-0 w-20 sm:w-auto">
           <div className="relative w-16 sm:w-20 h-52 sm:h-60 rounded-b-2xl rounded-t-md border-2 border-[var(--ink)] bg-white/55 overflow-hidden hand-edge-sm">
             <div className="absolute inset-0 chalk-tick opacity-60 pointer-events-none" />
 

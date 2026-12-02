@@ -3699,7 +3699,7 @@ img {
 .hp-brew { max-width: 1130px; margin: 0 auto 80px; padding: 0 24px; text-align: center; }
 .hp-brew .hp-heading { margin-bottom: 48px; }
 .hp-brew__frame { position: relative; }
-.hp-brew__frame img { width: 100%; height: 556px; object-fit: cover; border-radius: 68px; }
+.hp-brew__frame > img { width: 100%; height: 556px; object-fit: cover; border-radius: 68px; }
 .hp-brew__play {
   position: absolute;
   left: 50%;
@@ -3716,6 +3716,8 @@ img {
   padding-left: 6px;
   box-shadow: 0 8px 24px rgba(0,0,0,.18);
 }
+/* Drawn triangle rather than the ▶ glyph, which iOS renders as a blue emoji */
+.hp-brew__play svg { width: 36%; height: 36%; fill: currentColor; }
 .hp-brew p { margin-top: 18px; color: rgba(0,0,0,.75); font-size: 18px; }
 .hp-reviews { padding: 0 0 40px; }
 .hp-reviews .hp-heading { margin-bottom: 28px; }
@@ -3914,6 +3916,75 @@ img {
 }
 .sp-info__stars { display: flex; gap: 3px; }
 .sp-info__stars img { width: 18px; height: 18px; }
+
+/* Real customer ratings (components/ProductRating.tsx) */
+.rating-stars { display: inline-flex; gap: 3px; }
+.rating-stars svg { display: block; flex-shrink: 0; }
+.rating-inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: rgba(0,0,0,.75);
+  font-size: 13px;
+  letter-spacing: .6px;
+  text-decoration: none;
+}
+.rating-inline:hover span:last-child { text-decoration: underline; }
+.rating-inline--loading { min-height: 20px; }
+
+.rate { max-width: 1130px; margin: 0 auto; padding: 72px 24px 64px; scroll-margin-top: 120px; }
+.rate .hp-heading { margin-bottom: 28px; }
+.rate__card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
+  background: #f0eee0;
+  border-radius: 40px;
+  padding: 40px 48px;
+}
+.rate__score { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.rate__average { font-family: var(--font-display); font-size: 56px; line-height: 1; font-weight: 400; }
+.rate__score p { color: rgba(0,0,0,.7); font-size: 15px; }
+.rate__bars { list-style: none; margin: 8px 0 0; padding: 0; width: 100%; max-width: 320px; display: grid; gap: 6px; }
+.rate__bars li { display: grid; grid-template-columns: 28px 1fr 32px; align-items: center; gap: 10px; font-size: 13px; color: rgba(0,0,0,.7); }
+.rate__bar { height: 8px; border-radius: 999px; background: #dedede; overflow: hidden; }
+.rate__bar span { display: block; height: 100%; background: #ffcf47; border-radius: inherit; }
+.rate__form {
+  background: #fff;
+  border-radius: 28px;
+  padding: 28px 24px;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0,0,0,.06);
+}
+.rate__prompt { font-family: var(--font-display); font-size: 20px; line-height: 1.3; }
+.rate__picker { display: flex; justify-content: center; gap: 8px; margin: 18px 0 14px; }
+.rate__star {
+  width: 48px;
+  height: 48px;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transition: transform .15s ease;
+}
+.rate__star svg { width: 100%; height: 100%; fill: #dedede; transition: fill .15s ease; }
+.rate__star--on svg { fill: #ffcf47; }
+.rate__star:not(:disabled):hover { transform: scale(1.12); }
+.rate__star:disabled { cursor: default; }
+.rate__star:focus-visible { outline: 2px solid #00a59f; outline-offset: 2px; border-radius: 12px; }
+.rate__note { font-size: 13px; color: rgba(0,0,0,.6); min-height: 1.4em; }
+
+@media (max-width: 768px) {
+  .rate { padding: 48px 16px 40px; }
+  .rate__card { grid-template-columns: 1fr; padding: 28px 20px; border-radius: 28px; gap: 24px; }
+  .rate__score { align-items: center; text-align: center; }
+  .rate__bars { margin-left: auto; margin-right: auto; }
+  .rate__average { font-size: 44px; }
+  .rate__prompt { font-size: 18px; }
+  .rate__star { width: 44px; height: 44px; }
+}
 .sp-info__desc {
   color: rgba(0,0,0,.75);
   font-size: 15px;
@@ -4247,7 +4318,7 @@ img {
   .hp-hero__visual { grid-row: 2; grid-column: 1; margin-bottom: -40px; }
   .hp-wave { width: 140vw; height: 200px; bottom: -10px; }
   .hp-hero__photo { height: min(360px, calc(100dvh - 168px)); max-height: calc(100dvh - 168px); }
-  .hp-shop__photo, .hp-brew__frame img, .hp-made__photo { height: 360px; }
+  .hp-shop__photo, .hp-brew__frame > img, .hp-made__photo { height: 360px; }
   .hp-features { grid-template-columns: 1fr; }
   .hp-soon__deco { display: none; }
   .hp-soon__sub { white-space: normal; }
@@ -4644,7 +4715,7 @@ img {
     margin-bottom: 24px;
   }
 
-  .hp-brew__frame img {
+  .hp-brew__frame > img {
     height: 240px;
     border-radius: 28px;
   }
@@ -5084,6 +5155,21 @@ img {
 .animate-bubble {
   animation: bubblePop 1.4s infinite ease-out;
 }
+
+/* Game pour stage: a fixed 296×300 drawing, scaled to fit beside the measuring glass.
+   The outer box takes the scaled size so the layout matches what is drawn. */
+.pour-stage {
+  --pour-scale: 1;
+  width: calc(296px * var(--pour-scale));
+  height: calc(300px * var(--pour-scale));
+}
+.pour-stage__inner {
+  transform: scale(var(--pour-scale));
+  transform-origin: top left;
+}
+@media (max-width: 639px) { .pour-stage { --pour-scale: 0.68; } }
+@media (max-width: 374px) { .pour-stage { --pour-scale: 0.6; } }
+@media (max-width: 340px) { .pour-stage { --pour-scale: 0.52; } }
 
 /* Sits above the navbar (99) and announcement bar (100) so the card is never covered */
 .game-welcome {
