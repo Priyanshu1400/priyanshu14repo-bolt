@@ -218,8 +218,8 @@ export default function HomePage() {
             <h3>300ml Tea — Adrak &amp; Elaichi <span>(10 sachets)</span></h3>
             <div className="hp-shop__row">
               <div className="hp-shop__price">
-                <strong>Rs. 160</strong>
-                <s>Rs. 250</s>
+                <strong>Rs. {TEA_PRODUCT.price}</strong>
+                <s>Rs. {TEA_PRODUCT.originalPrice}</s>
               </div>
               <div className="hp-qty">
                 <span>Qty :</span>

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createHmac } from 'crypto';
+import { TEA_UNIT_PRICE } from '@/lib/pricing';
 
 const AWB_RE = /^[a-zA-Z0-9_-]{1,100}$/;
 
@@ -335,7 +336,7 @@ export async function POST(req: NextRequest) {
     const productItem = asRecord(cartItems?.[0]);
 
     const quantity = asNumber(pick(productItem || {}, ['quantity', 'qty'])) ?? 1;
-    const price = asNumber(pick(productItem || {}, ['price', 'unit_price'])) ?? 160;
+    const price = asNumber(pick(productItem || {}, ['price', 'unit_price'])) ?? TEA_UNIT_PRICE;
     const invoiceUrl = asString(
       pick(order, ['invoice_url', 'invoice', 'invoice_link']) ||
         pick(asRecord(order.documents) || {}, ['invoice'])

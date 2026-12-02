@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { TEA_UNIT_PRICE, TEA_LIST_PRICE } from '@/lib/pricing';
 
 export interface CartItem {
   id: string;
@@ -36,8 +37,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 const CART_STORAGE_KEY = '300ml-cart';
 
-export const TEA_UNIT_PRICE = 160;
-export const TEA_LIST_PRICE = 250;
+export { TEA_UNIT_PRICE, TEA_LIST_PRICE };
 
 export const TEA_PRODUCT = {
   id: '300ml-tea-adrak-elaichi',

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/components/CartContext';
 import { Truck, ArrowRight } from 'lucide-react';
+import { COD_CHARGE } from '@/lib/pricing';
 
 declare global {
   interface Window {
@@ -32,7 +33,7 @@ export default function CheckoutPage() {
     pincode: '',
   });
 
-  const shipping = paymentMethod === 'cod' ? 49 : 0;
+  const shipping = paymentMethod === 'cod' ? COD_CHARGE : 0;
   const finalTotal = total + shipping;
 
   const handleCheckout = async (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -153,7 +154,7 @@ export default function CheckoutPage() {
                     <input type="radio" name="payment" checked={paymentMethod === 'cod'} onChange={() => setPaymentMethod('cod')} />
                     <div>
                       <div className="payment-option__label">Cash on Delivery (COD)</div>
-                      <div className="payment-option__desc">Pay when your chai arrives — <strong>+₹49 delivery charge</strong></div>
+                      <div className="payment-option__desc">Pay <strong>₹{COD_CHARGE} COD charge online now</strong>, and ₹{total} in cash when your chai arrives</div>
                     </div>
                   </label>
                 </div>
@@ -201,14 +202,23 @@ export default function CheckoutPage() {
             )}
             <div className="cart-summary__row">
               <span>Delivery</span>
-              <span style={{ color: shipping === 0 ? 'var(--orange)' : undefined }}>
-                {shipping === 0 ? 'FREE' : '₹49'}
-              </span>
+              <span style={{ color: 'var(--orange)' }}>FREE</span>
             </div>
+            {shipping > 0 && (
+              <div className="cart-summary__row">
+                <span>COD charge (paid online now)</span>
+                <span>₹{shipping}</span>
+              </div>
+            )}
             <div className="cart-summary__row cart-summary__row--total">
               <span>Total</span>
               <span>₹{finalTotal}</span>
             </div>
+            {shipping > 0 && (
+              <div style={{ marginTop: 8, fontSize: 13, color: 'var(--text-l)' }}>
+                Pay ₹{shipping} online now, and ₹{total} in cash on delivery.
+              </div>
+            )}
             <div style={{ marginTop: 16, fontSize: 13, color: 'var(--text-l)', textAlign: 'center' }}>
               <Truck size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }} />
               Delivering PAN India through our website

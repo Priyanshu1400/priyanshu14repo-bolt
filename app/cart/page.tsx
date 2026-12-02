@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCart } from '@/components/CartContext';
 import { Minus, Plus, Trash2, ArrowRight, ShoppingBag } from 'lucide-react';
+import { COD_CHARGE } from '@/lib/pricing';
 
 export default function CartPage() {
   const { items, updateQuantity, removeItem, subtotal, total } = useCart();
@@ -68,7 +69,7 @@ export default function CartPage() {
             </div>
             <div className="cart-summary__row">
               <span>Delivery</span>
-              <span style={{ fontSize: 12 }}>Free online · ₹49 COD</span>
+              <span style={{ color: 'var(--orange)' }}>FREE</span>
             </div>
             <div className="cart-summary__row cart-summary__row--total">
               <span>Total</span>
@@ -78,7 +79,7 @@ export default function CartPage() {
               Checkout <ArrowRight size={18} />
             </Link>
             <div style={{ textAlign: 'center', marginTop: 12, fontSize: 13, color: 'var(--text-l)' }}>
-              Free delivery on online payment. ₹49 extra for COD.
+              Free delivery on every order. Cash on Delivery: ₹{COD_CHARGE} COD charge paid online in advance, rest in cash.
             </div>
           </div>
         </div>

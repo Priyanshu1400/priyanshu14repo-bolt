@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { X, Minus, Plus, Trash2 } from 'lucide-react';
 import { useCart, TEA_PRODUCT } from './CartContext';
 import { useToast } from './ToastContext';
+import { COD_CHARGE } from '@/lib/pricing';
 
 declare global {
   interface Window {
@@ -148,6 +149,9 @@ export default function CartDrawer() {
             </div>
 
             <div className="cart-drawer__footer">
+              <p style={{ fontSize: 13, margin: '0 0 6px', opacity: 0.75 }}>
+                Free delivery on every order. Cash on Delivery: &#8377;{COD_CHARGE} COD charge, paid online in advance.
+              </p>
               <p style={{ fontSize: 13, margin: '0 0 12px', opacity: 0.75 }}>
                 Have a partner code? Apply it at checkout.
               </p>

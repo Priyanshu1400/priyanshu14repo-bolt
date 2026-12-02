@@ -1,3 +1,5 @@
+import { COD_CHARGE } from './pricing';
+
 export type PolicySection = {
   heading: string;
   paragraphs?: string[];
@@ -174,8 +176,8 @@ export const SHIPPING_POLICY: PolicyDoc = {
     {
       heading: 'Shipping charges',
       bullets: [
-        'Prepaid orders: shipping is shown at checkout. Eligible orders may qualify for free delivery as displayed before you pay.',
-        'Cash on Delivery: a small COD fee may apply and will be shown before you confirm.',
+        `Delivery is free on every order — the price you see already includes shipping.`,
+        `Cash on Delivery: a ₹${COD_CHARGE} COD charge applies, paid online in advance when you place the order. The rest of the amount is paid in cash on delivery.`,
         'We do not add surprise charges after an order is placed.',
       ],
     },

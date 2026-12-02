@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { FileText, MapPin, Phone } from 'lucide-react';
+import { TEA_UNIT_PRICE } from '@/lib/pricing';
 
 interface StoredOrder {
   order_id: string;
@@ -92,12 +93,12 @@ function parseItems(cartData: unknown, fallbackTotal?: number | null): LineItem[
       : [];
 
   if (!rawItems.length) {
-    const quantity = fallbackTotal && fallbackTotal >= 160 ? Math.max(1, Math.round(fallbackTotal / 160)) : 1;
+    const quantity = fallbackTotal && fallbackTotal >= TEA_UNIT_PRICE ? Math.max(1, Math.round(fallbackTotal / TEA_UNIT_PRICE)) : 1;
     return [
       {
         name: '300ml Tea – Adrak & Elaichi',
         sachets: '(10 Sachets)',
-        price: 'Rs. 160',
+        price: `Rs. ${TEA_UNIT_PRICE}`,
         quantity,
         image: '/product/box-hero.webp',
         invoiceUrl: '',
@@ -108,7 +109,7 @@ function parseItems(cartData: unknown, fallbackTotal?: number | null): LineItem[
   return rawItems.map((item) => {
     const rec = asRecord(item) || {};
     const quantity = asNumber(rec.quantity ?? rec.qty) ?? 1;
-    const price = asNumber(rec.price ?? rec.unit_price) ?? 160;
+    const price = asNumber(rec.price ?? rec.unit_price) ?? TEA_UNIT_PRICE;
     return {
       name: asString(rec.name || rec.product_name || rec.title) || '300ml Tea – Adrak & Elaichi',
       sachets: '(10 Sachets)',
@@ -161,7 +162,7 @@ export default function OrderConfirmationContent() {
 
   const orderId = stored?.order_id || queryOrderId || '—';
   const orderDate = formatDate(stored?.created_at || new Date().toISOString());
-  const totalPaid = `Rs. ${asNumber(stored?.total_amount) ?? asNumber(queryAmount) ?? 160}`;
+  const totalPaid = `Rs. ${asNumber(stored?.total_amount) ?? asNumber(queryAmount) ?? TEA_UNIT_PRICE}`;
   const paymentStatus = paymentLabel(stored?.payment_type || queryPayment || queryStatus);
   const items = useMemo(
     () => parseItems(stored?.cart_data, asNumber(stored?.total_amount) ?? asNumber(queryAmount)),
