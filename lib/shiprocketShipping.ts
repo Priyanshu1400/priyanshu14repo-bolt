@@ -1,0 +1,207 @@
+/**
+ * Copies a Shiprocket Checkout order into the Shiprocket shipping panel
+ * (app.shiprocket.in), where it waits under Orders → New to be shipped.
+ *
+ * Shiprocket confirmed (ticket 9853981) that checkout orders on a custom
+ * website never reach the shipping panel by themselves; they must be created
+ * there through the shipping API. That API logs in with an "API user"
+ * (Settings → API in the shipping panel), whose login lives in the Netlify
+ * environment variables SHIPROCKET_SHIPPING_EMAIL / SHIPROCKET_SHIPPING_PASSWORD.
+ */
+import { COD_CHARGE, TEA_UNIT_PRICE } from './pricing';
+import { Json, asNumber, asRecord, asString, customerName, orderCreatedAt, pick, toDate } from './shiprocketCheckout';
+
+const API = 'https://apiv2.shiprocket.in/v1/external';
+
+/**
+ * The pickup address's nickname exactly as saved under Settings → Pick Up
+ * Address, and one packed box (kg and cm). Orders are not sent until both are set.
+ */
+export const SHIPPING_SETUP: {
+  pickupLocation: string | null;
+  box: { weightKg: number; lengthCm: number; breadthCm: number; heightCm: number } | null;
+} = {
+  pickupLocation: null,
+  box: null,
+};
+
+export type ShippingResult =
+  | { ok: true; shippingOrderId: string; shipmentId: string }
+  | { ok: false; skipped: boolean; error: string };
+
+/** Why orders can't be sent yet, or null once everything is set up. Cheap: no network. */
+export function shippingSetupMissing(): string | null {
+  if (!process.env.SHIPROCKET_SHIPPING_EMAIL || !process.env.SHIPROCKET_SHIPPING_PASSWORD) {
+    return 'Shipping API user not set in Netlify yet';
+  }
+  if (!SHIPPING_SETUP.pickupLocation || !SHIPPING_SETUP.box) {
+    return 'Pickup address nickname or box size not set yet';
+  }
+  return null;
+}
+
+/** No shipping API call may hold up the order webhook for long. */
+const API_TIMEOUT_MS = 8000;
+
+let cachedToken: { value: string; expires: number } | null = null;
+
+/** Shiprocket tokens last 10 days; refresh after 9 so one never expires mid-call. */
+async function token(forceNew = false): Promise<string> {
+  if (!forceNew && cachedToken && cachedToken.expires > Date.now()) return cachedToken.value;
+  const res = await fetch(`${API}/auth/login`, {
+    method: 'POST',
+    signal: AbortSignal.timeout(API_TIMEOUT_MS),
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: process.env.SHIPROCKET_SHIPPING_EMAIL,
+      password: process.env.SHIPROCKET_SHIPPING_PASSWORD,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.token) {
+    throw new Error(`Shipping API login failed (${res.status}): ${asString(data.message) || 'no token'}`);
+  }
+  cachedToken = { value: data.token, expires: Date.now() + 9 * 24 * 60 * 60 * 1000 };
+  return data.token;
+}
+
+/** "2026-12-02 22:07" in Indian time, the format the shipping API expects. */
+function shippingDate(value: unknown): string {
+  const date = toDate(value) ?? new Date();
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    })
+      .formatToParts(date)
+      .map((part) => [part.type, part.value]),
+  );
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
+}
+
+function lastTenDigits(value: unknown): string {
+  return asString(value).replace(/\D/g, '').slice(-10);
+}
+
+function addressRecord(order: Json): Json | null {
+  return (
+    asRecord(order.shipping_address) ||
+    asRecord(order.delivery_address) ||
+    asRecord(order.address) ||
+    asRecord(order.customer_address) ||
+    asRecord(asRecord(order.customer)?.address)
+  );
+}
+
+/** Online payments already collected (prepaid, or the advance on partial COD). */
+function paidOnline(order: Json, total: number, mode: 'prepaid' | 'partial' | 'cod'): number {
+  const payments = Array.isArray(order.payments) ? order.payments : [];
+  const sum = payments.reduce<number>((acc, payment) => {
+    const rec = asRecord(payment);
+    return acc + (asNumber(pick(rec, ['amount', 'paid_amount', 'payment_amount'])) ?? 0);
+  }, 0);
+  if (sum > 0) return Math.min(sum, total);
+  if (mode === 'prepaid') return total;
+  if (mode === 'partial') return Math.min(COD_CHARGE, total);
+  return 0;
+}
+
+/** Builds the shipping panel's "create order" request from a checkout order. */
+export function shippingOrderRequest(orderId: string, order: Json) {
+  const address = addressRecord(order) ?? {};
+  const customer = asRecord(order.customer) || asRecord(order.customer_details) || {};
+  const [firstName, ...rest] = (customerName(order) || 'Customer').split(' ');
+
+  const cartItems = Array.isArray(order.items)
+    ? order.items
+    : Array.isArray(asRecord(order.cart_data)?.items)
+      ? (asRecord(order.cart_data)?.items as unknown[])
+      : [];
+  const items = cartItems.map((item, index) => {
+    const rec = asRecord(item) ?? {};
+    return {
+      name: asString(pick(rec, ['name', 'product_name', 'title'])) || '300ml Tea – Adrak & Elaichi',
+      sku: asString(pick(rec, ['sku', 'variant_id', 'product_id'])) || `300ML-TEA-${index + 1}`,
+      units: Math.max(1, Math.round(asNumber(pick(rec, ['quantity', 'qty'])) ?? 1)),
+      selling_price: asNumber(pick(rec, ['price', 'unit_price', 'selling_price'])) ?? TEA_UNIT_PRICE,
+    };
+  });
+  if (items.length === 0) {
+    items.push({ name: '300ml Tea – Adrak & Elaichi', sku: '300ML-TEA-1', units: 1, selling_price: TEA_UNIT_PRICE });
+  }
+  const itemsTotal = items.reduce((sum, item) => sum + item.units * item.selling_price, 0);
+
+  const rawPayment = asString(pick(order, ['payment_type', 'payment_method', 'payment_status', 'payment_mode'])).toLowerCase();
+  const mode: 'prepaid' | 'partial' | 'cod' = rawPayment.includes('partial')
+    ? 'partial'
+    : rawPayment.includes('cod') || rawPayment.includes('cash')
+      ? 'cod'
+      : 'prepaid';
+  const total = asNumber(pick(order, ['total_amount_payable', 'total', 'amount', 'total_amount'])) ?? itemsTotal;
+  // What the courier collects in cash: the order total minus anything paid online.
+  const toCollect = Math.max(0, Math.round((total - paidOnline(order, total, mode)) * 100) / 100);
+
+  return {
+    order_id: orderId,
+    order_date: shippingDate(orderCreatedAt(order)),
+    pickup_location: SHIPPING_SETUP.pickupLocation,
+    billing_customer_name: firstName,
+    billing_last_name: rest.join(' '),
+    billing_address: asString(pick(address, ['address', 'address_1', 'line1', 'street'])),
+    billing_address_2: asString(pick(address, ['address_2', 'line2', 'landmark'])),
+    billing_city: asString(pick(address, ['city'])),
+    billing_pincode: asString(pick(address, ['pincode', 'zip', 'postal_code'])),
+    billing_state: asString(pick(address, ['state'])),
+    billing_country: asString(pick(address, ['country'])) || 'India',
+    billing_email: asString(pick(customer, ['email', 'customer_email']) || pick(order, ['email', 'customer_email'])),
+    billing_phone: lastTenDigits(
+      pick(address, ['phone', 'mobile']) || pick(customer, ['phone', 'mobile']) || pick(order, ['phone', 'customer_phone']),
+    ),
+    shipping_is_billing: true,
+    order_items: items,
+    payment_method: mode === 'prepaid' ? 'Prepaid' : 'COD',
+    // For COD the shipping panel collects sub_total in cash, so it is exactly what is still owed.
+    sub_total: mode === 'prepaid' ? itemsTotal : toCollect,
+    length: SHIPPING_SETUP.box?.lengthCm,
+    breadth: SHIPPING_SETUP.box?.breadthCm,
+    height: SHIPPING_SETUP.box?.heightCm,
+    // One packed box per pack: weight scales with the number of packs.
+    weight: SHIPPING_SETUP.box
+      ? Math.round(SHIPPING_SETUP.box.weightKg * items.reduce((sum, item) => sum + item.units, 0) * 1000) / 1000
+      : undefined,
+  };
+}
+
+/** Creates the order in the shipping panel. Never throws. */
+export async function createShippingOrder(orderId: string, order: Json): Promise<ShippingResult> {
+  const missing = shippingSetupMissing();
+  if (missing) return { ok: false, skipped: true, error: missing };
+
+  const body = JSON.stringify(shippingOrderRequest(orderId, order));
+  try {
+    let res: Response | null = null;
+    for (const forceNew of [false, true]) {
+      res = await fetch(`${API}/orders/create/adhoc`, {
+        method: 'POST',
+        signal: AbortSignal.timeout(API_TIMEOUT_MS),
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token(forceNew)}` },
+        body,
+      });
+      if (res.status !== 401) break; // expired token: log in again once
+    }
+    const data = await res!.json().catch(() => ({}));
+    const shippingOrderId = asString(data.order_id);
+    if (res!.ok && shippingOrderId) {
+      return { ok: true, shippingOrderId, shipmentId: asString(data.shipment_id) };
+    }
+    const message = asString(data.message) || JSON.stringify(data.errors ?? data).slice(0, 300);
+    return { ok: false, skipped: false, error: `Shipping panel refused the order (${res!.status}): ${message}` };
+  } catch (err) {
+    return { ok: false, skipped: false, error: err instanceof Error ? err.message : 'Shipping API unreachable' };
+  }
+}
