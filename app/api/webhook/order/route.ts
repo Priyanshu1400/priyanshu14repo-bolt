@@ -111,14 +111,36 @@ export async function POST(req: NextRequest) {
     });
 
     if (!signaturesMatch && !tokenMatches) {
+      // Header names and the token's length only, never its value: enough to
+      // tell a missing header from a wrong one in the Netlify function log.
+      console.warn(
+        `[webhook/order] rejected: headers [${Array.from(req.headers.keys()).join(', ')}], ` +
+          `signature length ${signature.length}, expected ${webhookSecret.length}`,
+      );
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = JSON.parse(rawBody);
+    let body: Record<string, unknown>;
+    try {
+      const parsed = JSON.parse(rawBody);
+      body = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : { value: parsed };
+    } catch {
+      body = { unparsed_body: rawBody.slice(0, 20000) };
+    }
 
-    const { order_id, status, phone, email, payment_type, total_amount_payable, cart_data } = body;
+    const { status, phone, email, payment_type, total_amount_payable, cart_data } = body;
+    const rawOrderId = body.order_id;
+    const order_id =
+      typeof rawOrderId === 'string' ? rawOrderId.trim() : typeof rawOrderId === 'number' ? String(rawOrderId) : '';
 
-    if (!order_id || typeof order_id !== 'string' || order_id.length > 100) {
+    if (!order_id || order_id.length > 100) {
+      // Keep what checkout sent even when it isn't understood, so the order can
+      // be recovered and the webhook fixed instead of being lost without trace.
+      console.error(`[webhook/order] no usable order_id; payload keys: ${Object.keys(body).join(', ')}`);
+      const { error: keepError } = await supabase
+        .from('order_events')
+        .insert({ order_id: '(unrecognised)', payload: body });
+      if (keepError) console.error('[webhook/order] order_events insert failed:', keepError.message);
       return NextResponse.json({ error: 'Invalid order_id' }, { status: 400 });
     }
 
