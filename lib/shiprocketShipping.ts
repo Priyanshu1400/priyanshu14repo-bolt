@@ -21,8 +21,10 @@ export const SHIPPING_SETUP: {
   pickupLocation: string | null;
   box: { weightKg: number; lengthCm: number; breadthCm: number; heightCm: number } | null;
 } = {
-  pickupLocation: null,
-  box: null,
+  pickupLocation: 'work',
+  // 350 g is the real packed weight. The size is a placeholder until the box is
+  // measured: 20×15×5 cm is 0.3 kg volumetric (÷5000), below 350 g, so charges stay on weight.
+  box: { weightKg: 0.35, lengthCm: 20, breadthCm: 15, heightCm: 5 },
 };
 
 export type ShippingResult =
