@@ -226,6 +226,19 @@ export default function OrderConfirmationContent() {
   useEffect(() => {
     clearCart();
   }, [clearCart]);
+
+  // Checkout's webhook doesn't carry the order ID, so this page tells the server
+  // about the order: it is read back from Shiprocket, saved, and copied to the
+  // shipping panel. Harmless if repeated (reloads); nothing is shown either way.
+  useEffect(() => {
+    if (!queryOrderId) return;
+    fetch('/api/order/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order_id: queryOrderId }),
+      keepalive: true,
+    }).catch(() => {});
+  }, [queryOrderId]);
   const queryPayment = searchParams.get('payment_type') || searchParams.get('paymentType') || '';
   const queryAmount =
     searchParams.get('total_amount_payable') ||

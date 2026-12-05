@@ -154,8 +154,8 @@ export function shippingOrderRequest(orderId: string, order: Json) {
     pickup_location: SHIPPING_SETUP.pickupLocation,
     billing_customer_name: firstName,
     billing_last_name: rest.join(' '),
-    billing_address: asString(pick(address, ['address', 'address_1', 'line1', 'street'])),
-    billing_address_2: asString(pick(address, ['address_2', 'line2', 'landmark'])),
+    billing_address: asString(pick(address, ['address', 'address_1', 'address1', 'line1', 'street'])),
+    billing_address_2: asString(pick(address, ['address_2', 'address2', 'line2', 'landmark'])),
     billing_city: asString(pick(address, ['city'])),
     billing_pincode: asString(pick(address, ['pincode', 'zip', 'postal_code'])),
     billing_state: asString(pick(address, ['state'])),
@@ -168,7 +168,8 @@ export function shippingOrderRequest(orderId: string, order: Json) {
     order_items: items,
     payment_method: mode === 'prepaid' ? 'Prepaid' : 'COD',
     // For COD the shipping panel collects sub_total in cash, so it is exactly what is still owed.
-    sub_total: mode === 'prepaid' ? itemsTotal : toCollect,
+    // For prepaid it is the order's value: what was actually paid, after any checkout discount.
+    sub_total: mode === 'prepaid' ? total : toCollect,
     length: SHIPPING_SETUP.box?.lengthCm,
     breadth: SHIPPING_SETUP.box?.breadthCm,
     height: SHIPPING_SETUP.box?.heightCm,

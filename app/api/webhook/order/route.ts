@@ -1,84 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { createClient } from '@supabase/supabase-js';
 import { createHmac, timingSafeEqual } from 'crypto';
-import { fetchFastrrDetails, unwrapOrder } from '@/lib/shiprocketCheckout';
-import { createShippingOrder, shippingSetupMissing } from '@/lib/shiprocketShipping';
-
-/** Placeholder in shipping_order_id while one webhook is creating the order. */
-const CLAIMED = 'pending';
+import { copyToShippingPanel } from '@/lib/shippingSync';
 
 const ALLOWED_STATUSES = new Set([
   'Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered',
   'Cancelled', 'Returned', 'Failed',
 ]);
-
-/**
- * Checkout orders don't reach the Shiprocket shipping panel on their own, so
- * each new one is created there (Orders → New) once. Checkout sends several
- * webhooks per order; the order row's shipping_order_id stops repeats.
- */
-async function copyToShippingPanel(supabase: SupabaseClient, orderId: string) {
-  try {
-    // Until the API user, pickup address and box size are set, do nothing at all.
-    const missing = shippingSetupMissing();
-    if (missing) {
-      console.info(`[webhook/order] not copying ${orderId} to shipping panel: ${missing}`);
-      return;
-    }
-
-    // Claim the order first so two webhooks arriving together can't both create
-    // it. A claim left behind by a run that died is taken over after 5 minutes.
-    const claimedAt = new Date().toISOString();
-    const claim = { shipping_order_id: CLAIMED, shipping_synced_at: claimedAt, shipping_error: null };
-    let { data: claimed, error: claimError } = await supabase
-      .from('orders')
-      .update(claim)
-      .eq('order_id', orderId)
-      .is('shipping_order_id', null)
-      .select('order_id');
-    if (!claimError && !claimed?.length) {
-      ({ data: claimed, error: claimError } = await supabase
-        .from('orders')
-        .update(claim)
-        .eq('order_id', orderId)
-        .eq('shipping_order_id', CLAIMED)
-        .lt('shipping_synced_at', new Date(Date.now() - 5 * 60 * 1000).toISOString())
-        .select('order_id'));
-    }
-    if (claimError) {
-      // Most likely the shipping_* columns don't exist yet: copying without them
-      // could create the same order more than once, so wait for the migration.
-      console.error(
-        `[webhook/order] not copying ${orderId}: run supabase/migrations/20261203120000_orders_shipping_sync.sql (${claimError.message})`,
-      );
-      return;
-    }
-    if (!claimed?.length) return; // already in the shipping panel, or being added right now
-
-    // The webhook body lacks the full address, so read the order back from checkout.
-    const fetched = await fetchFastrrDetails(orderId);
-    const order = fetched.ok ? unwrapOrder(fetched.payload) : null;
-    const result = order
-      ? await createShippingOrder(orderId, order)
-      : { ok: false as const, skipped: false, error: `Could not read the order from checkout (${fetched.status})` };
-
-    // On failure release the claim, so the next webhook for this order tries again.
-    const update = result.ok
-      ? {
-          shipping_order_id: result.shippingOrderId,
-          shipping_shipment_id: result.shipmentId || null,
-          shipping_synced_at: new Date().toISOString(),
-          shipping_error: null,
-        }
-      : { shipping_order_id: null, shipping_synced_at: null, shipping_error: result.error.slice(0, 500) };
-    if (!result.ok) console.error(`[webhook/order] not copied to shipping panel: ${orderId}: ${result.error}`);
-
-    const { error } = await supabase.from('orders').update(update).eq('order_id', orderId);
-    if (error) console.error('[webhook/order] saving shipping result failed:', error.message);
-  } catch (err) {
-    console.error('[webhook/order] copy to shipping panel failed:', err);
-  }
-}
 
 export async function POST(req: NextRequest) {
   const supabase = createClient(
@@ -132,6 +60,19 @@ export async function POST(req: NextRequest) {
     const rawOrderId = body.order_id;
     const order_id =
       typeof rawOrderId === 'string' ? rawOrderId.trim() : typeof rawOrderId === 'number' ? String(rawOrderId) : '';
+
+    // Checkout's "Order Placed" message names the cart, not the order (no
+    // order_id, and its cart_id differs from the order ID). Keep it under the
+    // cart and acknowledge it: the order itself is picked up by /api/order/register
+    // from the order-success page, which does carry the order ID.
+    const cartId = typeof body.cart_id === 'string' ? body.cart_id.trim().slice(0, 90) : '';
+    if (!order_id && cartId) {
+      const { error: cartError } = await supabase
+        .from('order_events')
+        .insert({ order_id: `cart:${cartId}`, payload: body });
+      if (cartError) console.error('[webhook/order] order_events insert failed:', cartError.message);
+      return NextResponse.json({ received: true }, { status: 200 });
+    }
 
     if (!order_id || order_id.length > 100) {
       // Keep what checkout sent even when it isn't understood, so the order can
