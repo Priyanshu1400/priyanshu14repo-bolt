@@ -227,18 +227,6 @@ export default function OrderConfirmationContent() {
     clearCart();
   }, [clearCart]);
 
-  // Checkout's webhook doesn't carry the order ID, so this page tells the server
-  // about the order: it is read back from Shiprocket, saved, and copied to the
-  // shipping panel. Harmless if repeated (reloads); nothing is shown either way.
-  useEffect(() => {
-    if (!queryOrderId) return;
-    fetch('/api/order/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ order_id: queryOrderId }),
-      keepalive: true,
-    }).catch(() => {});
-  }, [queryOrderId]);
   const queryPayment = searchParams.get('payment_type') || searchParams.get('paymentType') || '';
   const queryAmount =
     searchParams.get('total_amount_payable') ||
@@ -256,9 +244,25 @@ export default function OrderConfirmationContent() {
   useEffect(() => {
     if (!queryOrderId) return;
     let cancelled = false;
+    // Checkout's webhook doesn't carry the order ID, so this page tells the server
+    // about the order: it is read back from Shiprocket, saved, and copied to the
+    // shipping panel. Harmless if repeated (reloads).
+    const registered = fetch('/api/order/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order_id: queryOrderId }),
+      keepalive: true,
+    })
+      .then((res) => res.ok)
+      .catch(() => false);
     (async () => {
       const found = (await fromShiprocket(queryOrderId)) || (await fromOurDatabase(queryOrderId));
       if (!cancelled && found) setDetails(found);
+      // Once it is in the shipping panel its invoice exists: reload to enable the button.
+      if ((await registered) && !cancelled && !found?.items.some((item) => item.invoiceUrl)) {
+        const again = await fromShiprocket(queryOrderId);
+        if (!cancelled && again?.items.some((item) => item.invoiceUrl)) setDetails(again);
+      }
     })();
     return () => {
       cancelled = true;

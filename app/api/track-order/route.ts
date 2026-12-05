@@ -207,6 +207,24 @@ async function orderIdForRef(ref: string): Promise<string | null> {
   return data?.order_id ?? null;
 }
 
+/**
+ * Checkout itself gives no invoice. Once the order is in the shipping panel,
+ * /api/order/[id]/invoice opens the invoice that panel generates.
+ */
+async function invoiceLink(orderId: string): Promise<string> {
+  if (!orderId) return '';
+  try {
+    const { data } = await supabaseService()
+      .from('orders')
+      .select('shipping_order_id')
+      .eq('order_id', orderId)
+      .maybeSingle();
+    return /^\d+$/.test(String(data?.shipping_order_id ?? '')) ? `/api/order/${encodeURIComponent(orderId)}/invoice` : '';
+  } catch {
+    return ''; // tracking must never fail over the invoice button
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -275,10 +293,9 @@ export async function POST(req: NextRequest) {
 
     const quantity = asNumber(pick(productItem || {}, ['quantity', 'qty'])) ?? 1;
     const price = asNumber(pick(productItem || {}, ['price', 'unit_price'])) ?? TEA_UNIT_PRICE;
-    const invoiceUrl = asString(
-      pick(order, ['invoice_url', 'invoice', 'invoice_link']) ||
-        pick(asRecord(order.documents) || {}, ['invoice'])
-    );
+    const invoiceUrl =
+      asString(pick(order, ['invoice_url', 'invoice', 'invoice_link']) || pick(asRecord(order.documents) || {}, ['invoice'])) ||
+      (masked ? '' : await invoiceLink(asString(pick(order, ['order_id', 'channel_order_id'])) || awb));
 
     const lowerStatus = status.toLowerCase();
     const cancelled = lowerStatus.includes('cancel') || lowerStatus.includes('fail') || lowerStatus.includes('rto');
@@ -325,6 +342,7 @@ export async function POST(req: NextRequest) {
       masked: true,
       awb: '',
       orderId: `…${result.orderId.slice(-6)}`,
+      product: { ...result.product, invoiceUrl: '' },
       deliveryAddress: '',
       contact: { name: '', mobile: '', email: '' },
     });
