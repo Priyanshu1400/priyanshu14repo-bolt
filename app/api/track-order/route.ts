@@ -14,6 +14,7 @@ import {
   toDate,
   unwrapOrder,
 } from '@/lib/shiprocketCheckout';
+import { INVOICE_LINK_ENABLED } from '@/lib/shiprocketShipping';
 
 const AWB_RE = /^[a-zA-Z0-9_-]{1,100}$/;
 
@@ -212,7 +213,7 @@ async function orderIdForRef(ref: string): Promise<string | null> {
  * /api/order/[id]/invoice opens the invoice that panel generates.
  */
 async function invoiceLink(orderId: string): Promise<string> {
-  if (!orderId) return '';
+  if (!orderId || !INVOICE_LINK_ENABLED) return '';
   try {
     const { data } = await supabaseService()
       .from('orders')
