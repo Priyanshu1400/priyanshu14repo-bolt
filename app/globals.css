@@ -3206,19 +3206,48 @@ img {
   box-shadow: var(--shadow-lg);
 }
 
-/* Tall (9:16) videos: fit the phone screen without scrolling past the video. */
-.qrv__player--tall {
-  aspect-ratio: 9 / 16;
-  width: min(100%, calc((100svh - 260px) * 9 / 16));
-  min-width: min(100%, 260px);
-}
-
-.qrv__player iframe {
+.qrv__player video {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+/* Shown while the video plays muted; one tap turns the sound on. */
+.qrv__sound {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
   border: 0;
+  border-radius: 50px;
+  background: var(--orange);
+  color: var(--white);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  animation: qrv-pulse 1.8s ease-in-out infinite;
+}
+
+.qrv__sound:hover { background: var(--orange-dark); }
+
+@keyframes qrv-pulse {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(1.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qrv__sound { animation: none; }
 }
 
 .qrv__actions {
