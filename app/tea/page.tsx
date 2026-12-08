@@ -19,7 +19,9 @@ export default function QrVideoPage() {
 
         <div className={`qrv__player${qrVideo.vertical ? ' qrv__player--tall' : ''}`}>
           <iframe
-            src={`https://www.youtube-nocookie.com/embed/${qrVideo.id}?rel=0&modestbranding=1&playsinline=1`}
+            // Starts by itself. Browsers only allow that with the sound off, so it
+            // starts muted and the viewer taps the speaker icon for sound.
+            src={`https://www.youtube-nocookie.com/embed/${qrVideo.id}?autoplay=1&mute=1&rel=0&modestbranding=1&playsinline=1`}
             title="300ml Tea video"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowFullScreen
