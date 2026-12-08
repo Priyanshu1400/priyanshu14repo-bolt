@@ -3,4 +3,6 @@
 # To change the destination, edit ONLY the URL on the right side.
 # Format:  from  ->  to  status
 # ============================================================
-/tea  /video-coming-soon  302
+# The QR code on the pack opens /tea. It is now its own page
+# (app/tea/page.tsx) that plays the video set in lib/qrVideo.ts,
+# so it is no longer redirected here.

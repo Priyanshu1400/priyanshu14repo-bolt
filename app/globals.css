@@ -3157,6 +3157,110 @@ img {
   transform: translateY(-2px);
   box-shadow: 0 8px 24px rgba(224, 125, 38, 0.3);
 }
+
+/* ===== QR VIDEO PAGE (300mltea.com/tea) ===== */
+.qrv {
+  background: var(--cream);
+  /* Room for the fixed header (about 118px tall on desktop, 92px on phones). */
+  padding: 144px 16px 56px;
+}
+
+@media (max-width: 768px) {
+  .qrv { padding-top: 108px; }
+}
+
+.qrv__inner {
+  max-width: 880px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.qrv__brand {
+  display: inline-block;
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--orange);
+}
+
+.qrv__title {
+  margin: 10px 0 24px;
+  font-family: var(--font-heading);
+  font-size: clamp(24px, 5vw, 38px);
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.qrv__player {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  /* On short laptop screens, keep the buttons visible below the video. */
+  max-width: max(320px, calc((100svh - 330px) * 16 / 9));
+  margin: 0 auto;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #000;
+  box-shadow: var(--shadow-lg);
+}
+
+/* Tall (9:16) videos: fit the phone screen without scrolling past the video. */
+.qrv__player--tall {
+  aspect-ratio: 9 / 16;
+  width: min(100%, calc((100svh - 260px) * 9 / 16));
+  min-width: min(100%, 260px);
+}
+
+.qrv__player iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.qrv__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.qrv__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 180px;
+  padding: 14px 28px;
+  border-radius: 50px;
+  border: 2px solid var(--orange);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  background: var(--orange);
+  color: var(--white);
+  transition: background 0.25s ease, transform 0.25s ease;
+}
+
+.qrv__btn:hover {
+  background: var(--orange-dark);
+  border-color: var(--orange-dark);
+  transform: translateY(-2px);
+}
+
+.qrv__btn--ghost {
+  background: transparent;
+  color: var(--orange);
+}
+
+.qrv__btn--ghost:hover {
+  color: var(--white);
+}
 /* ===== RESPONSIVE ===== */
 @media (max-width: 1024px) {
   .section { padding: 72px 24px; }
