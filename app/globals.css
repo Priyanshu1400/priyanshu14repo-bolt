@@ -3928,6 +3928,11 @@ img {
 .hp-brew__play svg { width: 36%; height: 36%; fill: currentColor; }
 .hp-brew p { margin-top: 18px; color: rgba(0,0,0,.75); font-size: 18px; }
 
+/* A heading line break that only applies on wide screens; phones wrap naturally */
+@media (max-width: 1023px) {
+  .hp-br-wide { display: none; }
+}
+
 /* "Watch How to Brew" player (components/BrewVideo.tsx): full 16:9 frame */
 .brew-video {
   position: relative;

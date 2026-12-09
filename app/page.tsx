@@ -266,7 +266,7 @@ export default function HomePage() {
           <img src="/figma-home/science.jpg" alt="Chai poured into glasses" className="hp-science__img" />
         </div>
         <div>
-          <h2 className="hp-heading hp-heading--left">The Science Behind the<br />Perfect Cup</h2>
+          <h2 className="hp-heading hp-heading--left">The Science Behind the<br className="hp-br-wide" /> Perfect Cup</h2>
           <ul>
             {SCIENCE.map((item) => (
               <li key={item}>
