@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Volume2, VolumeX } from 'lucide-react';
 import FAQSection from '@/components/FAQSection';
+import BrewVideo from '@/components/BrewVideo';
 import GameWelcomeModal from '@/components/game/GameWelcomeModal';
 import { useCart, TEA_PRODUCT } from '@/components/CartContext';
 import { useToast } from '@/components/ToastContext';
@@ -291,12 +292,7 @@ export default function HomePage() {
 
       <section className="hp-brew">
         <h2 className="hp-heading">Watch How to Brew</h2>
-        <div className="hp-brew__frame">
-          <img src="/figma-home/brew.jpg" alt="A cup of chai and a biscuit" />
-          <span className="hp-brew__play" aria-hidden="true">
-            <svg viewBox="0 0 12 14"><path d="M0 0v14l12-7z" /></svg>
-          </span>
-        </div>
+        <BrewVideo />
         <p>See how easy it is to make the perfect cup of chai with 300ml Tea.</p>
       </section>
 

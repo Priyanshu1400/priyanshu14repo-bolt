@@ -3927,6 +3927,110 @@ img {
 /* Drawn triangle rather than the ▶ glyph, which iOS renders as a blue emoji */
 .hp-brew__play svg { width: 36%; height: 36%; fill: currentColor; }
 .hp-brew p { margin-top: 18px; color: rgba(0,0,0,.75); font-size: 18px; }
+
+/* "Watch How to Brew" player (components/BrewVideo.tsx): full 16:9 frame */
+.brew-video {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 48px;
+  overflow: hidden;
+  background: #111;
+  box-shadow: 0 18px 48px rgba(60, 30, 0, .18);
+}
+.brew-video video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.brew-video__cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  background: #111;
+  text-align: left;
+}
+.brew-video__thumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s ease; }
+.brew-video__shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, rgba(20, 10, 0, .78) 0%, rgba(20, 10, 0, .35) 32%, rgba(20, 10, 0, 0) 58%),
+    linear-gradient(to right, rgba(20, 10, 0, .35), rgba(20, 10, 0, 0) 45%);
+}
+.brew-video__play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: #fff;
+  color: #00a59f;
+  display: grid;
+  place-items: center;
+  padding-left: 6px;
+  box-shadow: 0 0 0 10px rgba(255, 255, 255, .25), 0 10px 30px rgba(0, 0, 0, .3);
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+.brew-video__play svg { width: 34%; height: 34%; fill: currentColor; }
+.brew-video__cover:hover .brew-video__thumb { transform: scale(1.03); }
+.brew-video__cover:hover .brew-video__play,
+.brew-video__cover:focus-visible .brew-video__play {
+  transform: translate(-50%, -50%) scale(1.08);
+  box-shadow: 0 0 0 14px rgba(255, 255, 255, .3), 0 12px 34px rgba(0, 0, 0, .35);
+}
+.brew-video__cover:focus-visible { outline: 3px solid #f8af6f; outline-offset: -3px; }
+.brew-video__text {
+  position: absolute;
+  left: 44px;
+  right: 140px;
+  bottom: 38px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #fff;
+}
+.brew-video__eyebrow {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: #f8af6f;
+}
+.brew-video__title {
+  font-family: var(--font-heading, inherit);
+  font-size: clamp(22px, 3.4vw, 40px);
+  line-height: 1.1;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .35);
+}
+.brew-video__time {
+  position: absolute;
+  right: 40px;
+  bottom: 40px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .6);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .brew-video__thumb, .brew-video__play { transition: none; }
+}
+@media (max-width: 1023px) {
+  .brew-video { border-radius: 24px; box-shadow: 0 10px 28px rgba(60, 30, 0, .16); }
+  .brew-video__play { width: 60px; height: 60px; padding-left: 4px; box-shadow: 0 0 0 6px rgba(255, 255, 255, .25), 0 6px 18px rgba(0, 0, 0, .3); }
+  .brew-video__cover:hover .brew-video__play { box-shadow: 0 0 0 8px rgba(255, 255, 255, .3), 0 8px 20px rgba(0, 0, 0, .35); }
+  .brew-video__text { left: 16px; right: 70px; bottom: 14px; gap: 3px; }
+  .brew-video__eyebrow { font-size: 10px; letter-spacing: .1em; }
+  .brew-video__title { font-size: clamp(15px, 4.4vw, 26px); }
+  .brew-video__time { right: 14px; bottom: 14px; padding: 3px 8px; font-size: 11px; }
+}
+@media (max-width: 599px) {
+  /* Small frame: keep just the title so it stays clear of the play button */
+  .brew-video__eyebrow { display: none; }
+}
+
 .hp-reviews { padding: 0 0 40px; }
 .hp-reviews .hp-heading { margin-bottom: 28px; }
 .hp-reviews__band {
