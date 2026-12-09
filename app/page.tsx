@@ -13,7 +13,7 @@ import { RateProductSection, useProductRating } from '@/components/ProductRating
 const FEATURES = ['Zero Guesswork', 'Same Taste Every Time', 'One Sachet. Two Cups.'];
 
 const SCIENCE = [
-  '300ml is the ideal chai cup size enough to satisfy, not too much to waste.',
+  '300ml makes exactly two cups of chai, enough to share, with none left over to waste.',
   'Precise tea-to-milk ratio ensures strong flavour without bitterness.',
   'Pre-measured sugar hits the sweet spot neither too much nor too little.',
   'Authentic Adrak & Elaichi masala for deep, real flavour in every sip.',
