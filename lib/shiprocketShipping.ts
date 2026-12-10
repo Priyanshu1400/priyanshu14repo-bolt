@@ -100,17 +100,27 @@ function addressRecord(order: Json): Json | null {
   );
 }
 
-/** Online payments already collected (prepaid, or the advance on partial COD). */
+/**
+ * Online payments already collected (prepaid, or the advance on partial COD).
+ * Checkout's `payments` list can also carry the cash-on-delivery part, or one
+ * entry for the whole order, so summing it once told the courier to collect ₹0
+ * on a partial COD order. Only successful online entries count, and a partial
+ * COD advance that isn't clearly less than the total falls back to the fixed
+ * advance set in the checkout dashboard (COD_CHARGE).
+ */
 function paidOnline(order: Json, total: number, mode: 'prepaid' | 'partial' | 'cod'): number {
+  if (mode === 'prepaid') return total;
   const payments = Array.isArray(order.payments) ? order.payments : [];
   const sum = payments.reduce<number>((acc, payment) => {
     const rec = asRecord(payment);
+    const kind = asString(pick(rec, ['payment_mode', 'payment_method', 'payment_type', 'method', 'mode', 'type'])).toLowerCase();
+    const status = asString(pick(rec, ['status', 'payment_status'])).toLowerCase();
+    if (kind.includes('cod') || kind.includes('cash')) return acc;
+    if (/fail|pending|initiat|cancel|refund|declin/.test(status)) return acc;
     return acc + (asNumber(pick(rec, ['amount', 'paid_amount', 'payment_amount'])) ?? 0);
   }, 0);
-  if (sum > 0) return Math.min(sum, total);
-  if (mode === 'prepaid') return total;
-  if (mode === 'partial') return Math.min(COD_CHARGE, total);
-  return 0;
+  if (sum > 0 && sum < total) return sum;
+  return mode === 'partial' ? Math.min(COD_CHARGE, total) : 0;
 }
 
 /** Builds the shipping panel's "create order" request from a checkout order. */

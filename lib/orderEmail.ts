@@ -62,12 +62,16 @@ export function orderConfirmationEmail(orderId: string, order: Json): OrderEmail
   const trackUrl = `${SITE}/track-order?order_id=${encodeURIComponent(orderId)}`;
   const brewUrl = `${SITE}/tea`;
 
-  const paymentRows: [string, string][] = cod
-    ? [
-        ...(paidOnline > 0 ? ([['Paid online', rupees(paidOnline)]] as [string, string][]) : []),
-        ['To pay on delivery (cash/UPI)', rupees(dueOnDelivery)],
-      ]
-    : [['Paid online', rupees(total)]];
+  // A COD order with nothing left to pay can't be right: name the payment
+  // method and leave out amounts rather than show the customer wrong ones.
+  const paymentRows: [string, string][] = !cod
+    ? [['Paid online', rupees(total)]]
+    : dueOnDelivery > 0 && dueOnDelivery <= total
+      ? [
+          ...(paidOnline > 0 ? ([['Paid online', rupees(paidOnline)]] as [string, string][]) : []),
+          ['To pay on delivery (cash/UPI)', rupees(dueOnDelivery)],
+        ]
+      : [['Payment', 'Cash on Delivery']];
 
   const subject = `Your 300ml Tea order is confirmed (Order ${orderId})`;
 
