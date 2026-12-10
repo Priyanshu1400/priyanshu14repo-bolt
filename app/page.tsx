@@ -137,7 +137,8 @@ export default function HomePage() {
             <video
               ref={videoRef}
               className="hp-hero__photo"
-              src="https://zqzuhdbjqutobutespzj.supabase.co/storage/v1/object/public/site-assets/momchaimaking.mp4"
+              src="/video/hero-chai-making.mp4"
+              poster="/video/hero-chai-making-poster.jpg"
               autoPlay
               loop
               muted={muted}
