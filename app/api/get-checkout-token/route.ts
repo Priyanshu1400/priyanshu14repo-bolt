@@ -12,7 +12,7 @@ function toImageUrl(image: unknown): string | undefined {
   const src = String(image ?? '').trim();
   if (!src) return undefined;
   if (/^https?:\/\//i.test(src)) return src;
-  const origin = process.env.NEXT_PUBLIC_SITE_URL || 'https://300mltea.in';
+  const origin = process.env.NEXT_PUBLIC_SITE_URL || 'https://300mltea.com';
   return `${origin.replace(/\/$/, '')}${src.startsWith('/') ? src : `/${src}`}`;
 }
 

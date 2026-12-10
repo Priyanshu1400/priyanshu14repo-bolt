@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
     const items = Array.isArray(order.items) ? order.items : asRecord(order.cart_data)?.items;
 
     const supabase = supabaseService();
-    const { error } = await supabase.from('orders').upsert(
+    const { data: inserted, error } = await supabase.from('orders').upsert(
       {
         order_id: orderId,
         customer_phone: phone ? phone.slice(0, 20) : null,
@@ -50,10 +50,19 @@ export async function POST(req: NextRequest) {
         cart_data: Array.isArray(items) ? { items } : null,
       },
       { onConflict: 'order_id', ignoreDuplicates: true },
-    );
+    ).select('order_id');
     if (error) {
       console.error(`[order/register] saving ${orderId} failed:`, error.message);
       return NextResponse.json({ ok: false }, { status: 500 });
+    }
+
+    // Keep what Shiprocket reported for a new order, so how each payment method
+    // comes through (UPI, card, COD, partial COD) can be checked against real data.
+    if (inserted?.length) {
+      const { error: eventError } = await supabase
+        .from('order_events')
+        .insert({ order_id: orderId, payload: { source: 'order-success', details: order } });
+      if (eventError) console.error('[order/register] order_events insert failed:', eventError.message);
     }
 
     // Neither of these ever throws; run together so the request stays quick.

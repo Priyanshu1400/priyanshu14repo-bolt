@@ -100,16 +100,38 @@ function addressRecord(order: Json): Json | null {
   );
 }
 
+export type PaymentMode = 'prepaid' | 'partial' | 'cod' | 'unknown';
+
 /**
- * Online payments already collected (prepaid, or the advance on partial COD).
+ * How the order was paid, read from every payment field checkout sends (one of
+ * them alone can be just "PENDING" or "SUCCESS"). Partial COD is checked first:
+ * "PARTIAL_PAID" also contains "paid". Anything not clearly recognised is
+ * 'unknown', so it is never guessed as prepaid (the courier would collect ₹0).
+ */
+export function paymentMode(order: Json): PaymentMode {
+  const raw = ['payment_type', 'payment_method', 'payment_mode', 'payment_status']
+    .map((key) => asString(order[key]))
+    .join(' ')
+    .toLowerCase()
+    .replace(/[_-]+/g, ' ');
+  if (raw.includes('partial')) return 'partial';
+  // Whole words only: "cashfree" is an online gateway, "unpaid" is not paid.
+  if (/\b(cod|cash|postpaid)\b|on ?delivery/.test(raw)) return 'cod';
+  if (/\b(prepaid|paid|online|upi|card|credit|debit|net ?banking|wallet|emi|captured|razorpay|payu|cashfree|phonepe|gpay|paytm)\b|success/.test(raw)) {
+    return 'prepaid';
+  }
+  return 'unknown';
+}
+
+/**
+ * Online payments already collected (the advance on partial COD, if any).
  * Checkout's `payments` list can also carry the cash-on-delivery part, or one
  * entry for the whole order, so summing it once told the courier to collect ₹0
  * on a partial COD order. Only successful online entries count, and a partial
  * COD advance that isn't clearly less than the total falls back to the fixed
  * advance set in the checkout dashboard (COD_CHARGE).
  */
-function paidOnline(order: Json, total: number, mode: 'prepaid' | 'partial' | 'cod'): number {
-  if (mode === 'prepaid') return total;
+function advancePaid(order: Json, total: number, mode: 'partial' | 'cod'): number {
   const payments = Array.isArray(order.payments) ? order.payments : [];
   const sum = payments.reduce<number>((acc, payment) => {
     const rec = asRecord(payment);
@@ -121,6 +143,47 @@ function paidOnline(order: Json, total: number, mode: 'prepaid' | 'partial' | 'c
   }, 0);
   if (sum > 0 && sum < total) return sum;
   return mode === 'partial' ? Math.min(COD_CHARGE, total) : 0;
+}
+
+export type PaymentBreakdown = {
+  mode: PaymentMode;
+  total: number;
+  /** Online so far: the whole total if prepaid, the advance on partial COD. */
+  paidOnline: number;
+  /** What the courier collects; 0 for prepaid and unknown. */
+  dueOnDelivery: number;
+};
+
+/**
+ * The one place that decides who pays what. The shipping panel order, the
+ * confirmation email, the order page and tracking all use it, so they agree.
+ * `itemsTotal` is the fallback when checkout sends no order total.
+ */
+export function paymentBreakdown(order: Json, itemsTotal: number): PaymentBreakdown {
+  const mode = paymentMode(order);
+  const total = asNumber(pick(order, ['total_amount_payable', 'total', 'amount', 'total_amount'])) ?? itemsTotal;
+  const round = (n: number) => Math.max(0, Math.round(n * 100) / 100);
+  if (mode === 'prepaid') return { mode, total, paidOnline: total, dueOnDelivery: 0 };
+  if (mode === 'unknown') return { mode, total, paidOnline: 0, dueOnDelivery: 0 };
+  const advance = advancePaid(order, total, mode);
+  return { mode, total, paidOnline: round(advance), dueOnDelivery: round(total - advance) };
+}
+
+/** "Partially paid: ₹50 online, ₹199 on delivery", "Paid online", … for the order and tracking pages. */
+export function paymentSummary(breakdown: PaymentBreakdown, raw = ''): string {
+  const r = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+  switch (breakdown.mode) {
+    case 'prepaid':
+      return 'Paid online';
+    case 'partial':
+      return `Partially paid: ${r(breakdown.paidOnline)} online, ${r(breakdown.dueOnDelivery)} on delivery`;
+    case 'cod':
+      return breakdown.paidOnline > 0
+        ? `Cash on Delivery: ${r(breakdown.paidOnline)} paid online, ${r(breakdown.dueOnDelivery)} on delivery`
+        : `Cash on Delivery: ${r(breakdown.dueOnDelivery)} on delivery`;
+    default:
+      return raw || '—';
+  }
 }
 
 /** Builds the shipping panel's "create order" request from a checkout order. */
@@ -148,15 +211,7 @@ export function shippingOrderRequest(orderId: string, order: Json) {
   }
   const itemsTotal = items.reduce((sum, item) => sum + item.units * item.selling_price, 0);
 
-  const rawPayment = asString(pick(order, ['payment_type', 'payment_method', 'payment_status', 'payment_mode'])).toLowerCase();
-  const mode: 'prepaid' | 'partial' | 'cod' = rawPayment.includes('partial')
-    ? 'partial'
-    : rawPayment.includes('cod') || rawPayment.includes('cash')
-      ? 'cod'
-      : 'prepaid';
-  const total = asNumber(pick(order, ['total_amount_payable', 'total', 'amount', 'total_amount'])) ?? itemsTotal;
-  // What the courier collects in cash: the order total minus anything paid online.
-  const toCollect = Math.max(0, Math.round((total - paidOnline(order, total, mode)) * 100) / 100);
+  const payment = paymentBreakdown(order, itemsTotal);
 
   return {
     order_id: orderId,
@@ -176,10 +231,10 @@ export function shippingOrderRequest(orderId: string, order: Json) {
     ),
     shipping_is_billing: true,
     order_items: items,
-    payment_method: mode === 'prepaid' ? 'Prepaid' : 'COD',
+    payment_method: payment.mode === 'prepaid' ? 'Prepaid' : 'COD',
     // For COD the shipping panel collects sub_total in cash, so it is exactly what is still owed.
     // For prepaid it is the order's value: what was actually paid, after any checkout discount.
-    sub_total: mode === 'prepaid' ? total : toCollect,
+    sub_total: payment.mode === 'prepaid' ? payment.total : payment.dueOnDelivery,
     length: SHIPPING_SETUP.box?.lengthCm,
     breadth: SHIPPING_SETUP.box?.breadthCm,
     height: SHIPPING_SETUP.box?.heightCm,
@@ -194,6 +249,20 @@ export function shippingOrderRequest(orderId: string, order: Json) {
 export async function createShippingOrder(orderId: string, order: Json): Promise<ShippingResult> {
   const missing = shippingSetupMissing();
   if (missing) return { ok: false, skipped: true, error: missing };
+
+  // Never guess how an unrecognised order was paid: a wrong guess either lets the
+  // courier hand it over for free or charges the customer twice.
+  if (paymentMode(order) === 'unknown') {
+    const raw = ['payment_type', 'payment_method', 'payment_mode', 'payment_status']
+      .map((key) => asString(order[key]))
+      .filter(Boolean)
+      .join(' / ');
+    return {
+      ok: false,
+      skipped: false,
+      error: `Payment type not recognised ("${raw || 'none'}"): add this order in the shipping panel by hand`,
+    };
+  }
 
   const body = JSON.stringify(shippingOrderRequest(orderId, order));
   try {

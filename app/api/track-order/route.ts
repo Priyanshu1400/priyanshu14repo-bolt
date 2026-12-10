@@ -14,7 +14,7 @@ import {
   toDate,
   unwrapOrder,
 } from '@/lib/shiprocketCheckout';
-import { INVOICE_LINK_ENABLED } from '@/lib/shiprocketShipping';
+import { INVOICE_LINK_ENABLED, paymentBreakdown, paymentSummary } from '@/lib/shiprocketShipping';
 
 const AWB_RE = /^[a-zA-Z0-9_-]{1,100}$/;
 
@@ -182,18 +182,10 @@ function formatAddress(order: Json): string {
   return parts.join('\n');
 }
 
-function paymentLabel(order: Json): string {
-  const raw = asString(
-    pick(order, ['payment_type', 'payment_method', 'payment_status', 'payment_mode'])
-  );
-  const s = raw.toLowerCase();
-  // Partial COD ("PARTIAL_PAID", "partial_cod"…) first: it also contains "paid"/"cod".
-  if (s.includes('partial')) return 'Partially paid (rest on delivery)';
-  if (s.includes('cod') || s.includes('cash')) return 'Cash on Delivery';
-  if (s.includes('paid') || s.includes('prepaid') || s.includes('online') || s.includes('success')) {
-    return 'Paid';
-  }
-  return raw || '—';
+/** Same calculation as the shipping panel order and the confirmation email. */
+function paymentLabel(order: Json, itemsTotal: number): string {
+  const raw = asString(pick(order, ['payment_type', 'payment_method', 'payment_status', 'payment_mode']));
+  return paymentSummary(paymentBreakdown(order, itemsTotal), raw);
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -318,7 +310,7 @@ export async function POST(req: NextRequest) {
       orderId: asString(pick(order, ['order_id', 'channel_order_id', 'id'])) || awb,
       orderDate: formatDate(orderCreatedAt(order), false) || '—',
       totalPaid: `Rs. ${total}`,
-      paymentStatus: paymentLabel(order),
+      paymentStatus: paymentLabel(order, price * quantity),
       product: {
         name: asString(pick(productItem || {}, ['name', 'product_name', 'title'])) || '300ml Tea – Adrak & Elaichi',
         sachets: '(10 Sachets)',

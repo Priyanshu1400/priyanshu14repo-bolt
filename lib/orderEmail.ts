@@ -5,8 +5,8 @@
  * variable RESEND_API_KEY. The sender address's domain must be verified in Resend.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { Json, asNumber, asString, fetchFastrrDetails, orderCreatedAt, pick, toDate, unwrapOrder } from './shiprocketCheckout';
-import { shippingOrderRequest } from './shiprocketShipping';
+import { Json, asString, fetchFastrrDetails, orderCreatedAt, toDate, unwrapOrder } from './shiprocketCheckout';
+import { paymentBreakdown, shippingOrderRequest } from './shiprocketShipping';
 
 const SITE = 'https://300mltea.com';
 const FROM = process.env.ORDER_EMAIL_FROM || '300ml Tea <orders@300mltea.com>';
@@ -40,10 +40,9 @@ export function orderConfirmationEmail(orderId: string, order: Json): OrderEmail
 
   const firstName = req.billing_customer_name && req.billing_customer_name !== 'Customer' ? req.billing_customer_name : '';
   const itemsTotal = req.order_items.reduce((sum, item) => sum + item.units * item.selling_price, 0);
-  const total = asNumber(pick(order, ['total_amount_payable', 'total', 'amount', 'total_amount'])) ?? itemsTotal;
-  const cod = req.payment_method === 'COD';
-  const dueOnDelivery = cod ? req.sub_total : 0;
-  const paidOnline = Math.max(0, Math.round((total - dueOnDelivery) * 100) / 100);
+  const payment = paymentBreakdown(order, itemsTotal);
+  const { total, paidOnline, dueOnDelivery } = payment;
+  const cod = payment.mode === 'partial' || payment.mode === 'cod';
   // Whatever separates the items from the total: the COD charge, or a checkout discount.
   const difference = Math.round((total - itemsTotal) * 100) / 100;
   const adjustment: [string, string] | null =
@@ -62,16 +61,19 @@ export function orderConfirmationEmail(orderId: string, order: Json): OrderEmail
   const trackUrl = `${SITE}/track-order?order_id=${encodeURIComponent(orderId)}`;
   const brewUrl = `${SITE}/tea`;
 
-  // A COD order with nothing left to pay can't be right: name the payment
-  // method and leave out amounts rather than show the customer wrong ones.
-  const paymentRows: [string, string][] = !cod
-    ? [['Paid online', rupees(total)]]
-    : dueOnDelivery > 0 && dueOnDelivery <= total
-      ? [
-          ...(paidOnline > 0 ? ([['Paid online', rupees(paidOnline)]] as [string, string][]) : []),
-          ['To pay on delivery (cash/UPI)', rupees(dueOnDelivery)],
-        ]
-      : [['Payment', 'Cash on Delivery']];
+  // Amounts only when they add up: a COD order with nothing left to pay, or a
+  // payment type we don't recognise, shows no amounts rather than wrong ones.
+  const paymentRows: [string, string][] =
+    payment.mode === 'prepaid'
+      ? [['Paid online', rupees(total)]]
+      : cod && dueOnDelivery > 0 && Math.abs(paidOnline + dueOnDelivery - total) < 0.01
+        ? [
+            ...(paidOnline > 0 ? ([['Paid online', rupees(paidOnline)]] as [string, string][]) : []),
+            ['To pay on delivery (cash/UPI)', rupees(dueOnDelivery)],
+          ]
+        : cod
+          ? [['Payment', 'Cash on Delivery']]
+          : [];
 
   const subject = `Your 300ml Tea order is confirmed (Order ${orderId})`;
 

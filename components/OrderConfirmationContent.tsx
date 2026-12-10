@@ -168,7 +168,8 @@ async function fromShiprocket(orderId: string): Promise<OrderDetails | null> {
       orderId: asString(data.orderId) || orderId,
       orderDate: asString(data.orderDate) && data.orderDate !== '—' ? data.orderDate : formatDate(new Date().toISOString()),
       totalPaid: asString(data.totalPaid),
-      paymentStatus: asString(data.paymentStatus) ? readablePayment(asString(data.paymentStatus)) : '',
+      // Already worded with amounts by the server ("Partially paid: ₹50 online, ₹199 on delivery").
+      paymentStatus: asString(data.paymentStatus),
       items: product
         ? [{
             name: asString(product.name) || '300ml Tea – Adrak & Elaichi',

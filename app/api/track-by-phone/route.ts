@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseService } from '@/lib/adminAuth';
+import { paymentMode } from '@/lib/shiprocketShipping';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,11 +29,9 @@ function formatIstDate(value: unknown): string {
 }
 
 function paymentLabel(raw: unknown): string {
-  const s = String(raw ?? '').toLowerCase();
-  if (s.includes('partial')) return 'Partially paid';
-  if (s.includes('cod') || s.includes('cash')) return 'Cash on Delivery';
-  if (s) return 'Paid';
-  return '';
+  // Same reading of the payment type as the shipping panel order and the email.
+  const mode = paymentMode({ payment_type: String(raw ?? '') });
+  return { partial: 'Partially paid', cod: 'Cash on Delivery', prepaid: 'Paid', unknown: '' }[mode];
 }
 
 /**
