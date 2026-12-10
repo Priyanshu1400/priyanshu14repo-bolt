@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseService } from '@/lib/adminAuth';
 import { asNumber, asRecord, asString, fetchFastrrDetails, pick, unwrapOrder } from '@/lib/shiprocketCheckout';
 import { copyToShippingPanel } from '@/lib/shippingSync';
+import { sendOrderConfirmation } from '@/lib/orderEmail';
 
 const ORDER_ID_RE = /^[a-zA-Z0-9_-]{6,100}$/;
 
@@ -55,7 +56,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false }, { status: 500 });
     }
 
-    await copyToShippingPanel(supabase, orderId, order);
+    // Neither of these ever throws; run together so the request stays quick.
+    await Promise.all([
+      copyToShippingPanel(supabase, orderId, order),
+      sendOrderConfirmation(supabase, orderId, order),
+    ]);
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error(`[order/register] ${orderId || 'unknown order'}:`, err);

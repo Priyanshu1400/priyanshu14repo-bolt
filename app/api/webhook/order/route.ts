@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { copyToShippingPanel } from '@/lib/shippingSync';
+import { sendOrderConfirmation } from '@/lib/orderEmail';
 
 const ALLOWED_STATUSES = new Set([
   'Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered',
@@ -118,7 +119,8 @@ export async function POST(req: NextRequest) {
 
     // The order is saved; copying it to the shipping panel is a bonus that must
     // never fail the webhook (its outcome is kept on the order row instead).
-    await copyToShippingPanel(supabase, order_id);
+    // The same goes for the customer's confirmation email (sent once per order).
+    await Promise.all([copyToShippingPanel(supabase, order_id), sendOrderConfirmation(supabase, order_id)]);
 
     return NextResponse.json({ received: true }, { status: 200 });
   } catch (err) {
