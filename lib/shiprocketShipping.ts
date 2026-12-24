@@ -22,9 +22,10 @@ export const SHIPPING_SETUP: {
   box: { weightKg: number; lengthCm: number; breadthCm: number; heightCm: number } | null;
 } = {
   pickupLocation: 'work',
-  // 350 g is the real packed weight. The size is a placeholder until the box is
-  // measured: 20×15×5 cm is 0.3 kg volumetric (÷5000), below 350 g, so charges stay on weight.
-  box: { weightKg: 0.35, lengthCm: 20, breadthCm: 15, heightCm: 5 },
+  // The printed tea box, measured: 24.5 × 10.5 × 7.5 cm and 390 g with the tea in it
+  // (0.386 kg volumetric, ÷5000). If it ships inside an outer carton, use the carton's
+  // outside size and packed weight instead.
+  box: { weightKg: 0.39, lengthCm: 24.5, breadthCm: 10.5, heightCm: 7.5 },
 };
 
 export type ShippingResult =
@@ -212,6 +213,7 @@ export function shippingOrderRequest(orderId: string, order: Json) {
   const itemsTotal = items.reduce((sum, item) => sum + item.units * item.selling_price, 0);
 
   const payment = paymentBreakdown(order, itemsTotal);
+  const packs = items.reduce((sum, item) => sum + item.units, 0);
 
   return {
     order_id: orderId,
@@ -237,11 +239,9 @@ export function shippingOrderRequest(orderId: string, order: Json) {
     sub_total: payment.mode === 'prepaid' ? payment.total : payment.dueOnDelivery,
     length: SHIPPING_SETUP.box?.lengthCm,
     breadth: SHIPPING_SETUP.box?.breadthCm,
-    height: SHIPPING_SETUP.box?.heightCm,
-    // One packed box per pack: weight scales with the number of packs.
-    weight: SHIPPING_SETUP.box
-      ? Math.round(SHIPPING_SETUP.box.weightKg * items.reduce((sum, item) => sum + item.units, 0) * 1000) / 1000
-      : undefined,
+    // One box per pack, stacked: height and weight scale with the number of packs.
+    height: SHIPPING_SETUP.box ? SHIPPING_SETUP.box.heightCm * packs : undefined,
+    weight: SHIPPING_SETUP.box ? Math.round(SHIPPING_SETUP.box.weightKg * packs * 1000) / 1000 : undefined,
   };
 }
 
